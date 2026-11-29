@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Humanoid Body Studio</title>
 <style>
-:root{--bg:#0d0f15;--panel:#151822;--panel2:#1c202b;--text:#e9ebf2;--muted:#98a0b2;--border:#282d3a;--accent:#6a5bf0;--ok:#35d399}
+:root{--bg:#0d0f15;--panel:#151822;--panel2:#1c202b;--text:#e9ebf2;--muted:#98a0b2;--border:#282d3a;--accent:#6a5bf0;--ok:#35d399;--danger:#e5484d}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
 .wrap{max-width:1240px;margin:0 auto;padding:1.4rem}
@@ -15,6 +15,7 @@ h1{font-size:1.4rem;margin:0}
 .sub{color:var(--muted);font-size:.9rem;margin:.15rem 0 1rem}
 .runbar{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.7rem}
 .runbar input[type=text]{flex:1;min-width:260px;padding:.65rem .85rem;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font-size:.98rem}
+.presets{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-bottom:.85rem}
 .bar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
 select{padding:.5rem .65rem;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--text);font-size:.88rem}
 .btn{cursor:pointer;border:none;border-radius:9px;background:var(--accent);color:#fff;padding:.6rem 1.05rem;font-weight:600;font-size:.92rem}
@@ -25,9 +26,59 @@ select{padding:.5rem .65rem;border:1px solid var(--border);border-radius:9px;bac
 canvas{width:100%;height:600px;background:linear-gradient(#171b24,#10131a);border:1px solid var(--border);border-radius:12px;display:block;cursor:grab;touch-action:none}
 .ctl{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin-top:.7rem;font-size:.84rem;color:var(--muted)}
 .ctl input[type=range]{vertical-align:middle}
-.legend{display:flex;gap:.9rem;font-size:.78rem;margin-top:.5rem}
+.legend{display:flex;gap:.9rem;font-size:.78rem;margin-top:.5rem;flex-wrap:wrap}
 .legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:.35rem;background:var(--c)}
 .foot{color:var(--muted);font-size:.78rem;margin-top:1.3rem;border-top:1px solid var(--border);padding-top:.8rem}
+
+/* design pane / builder layout */
+.builder{display:grid;grid-template-columns:288px 1fr;gap:1rem;align-items:start}
+@media (max-width:900px){.builder{grid-template-columns:1fr}}
+.pane{border:1px solid var(--border);border-radius:12px;background:var(--panel);padding:.8rem .85rem}
+.pane h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:.7rem 0 .55rem}
+.pane h2:first-child{margin-top:.2rem}
+.pane .hint{font-size:.74rem;color:var(--muted);margin:.1rem 0 .7rem}
+.tree{max-height:230px;overflow:auto;margin-bottom:.7rem}
+.pi{display:flex;align-items:center;gap:.4rem;padding:.28rem .45rem;border-radius:7px;cursor:pointer;font-size:.82rem}
+.pi:hover{background:var(--panel2)}
+.pi.sel{background:var(--accent);color:#fff}
+.pi .sw{width:9px;height:9px;border-radius:2px;flex:none}
+.pi .dof{margin-left:auto;font-size:.68rem;opacity:.6}
+.editor{border-top:1px solid var(--border);padding-top:.65rem}
+.editor.empty{color:var(--muted);font-size:.8rem}
+.editor .row{margin-bottom:.5rem}
+.editor label{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:.2rem}
+.editor .val{float:right;color:var(--text);font-variant-numeric:tabular-nums;text-transform:none;letter-spacing:0}
+.editor input[type=range]{width:100%}
+.editor select{width:100%;padding:.4rem;border:1px solid var(--border);border-radius:7px;background:var(--panel2);color:var(--text);font:inherit}
+.editor .name{font-weight:600;font-size:.9rem;margin-bottom:.5rem}
+.jt-sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:.35rem;vertical-align:middle}
+.mini{font-size:.8rem;padding:.42rem;flex:1}
+
+/* build roadmap */
+.roadmap{margin-top:1.4rem;border:1px solid var(--border);border-radius:12px;background:var(--panel);padding:1rem 1.1rem}
+.rm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:.9rem}
+.rm-head h2{font-size:1.05rem;margin:0}
+.rm-prog{min-width:170px}
+.rm-bar{height:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:.25rem}
+.rm-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .25s}
+.rm-prog span{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.rm-phase{border:1px solid var(--border);border-radius:10px;margin-bottom:.5rem;overflow:hidden;background:var(--panel2)}
+.rm-ph-head{display:flex;align-items:center;gap:.55rem;padding:.6rem .7rem;cursor:pointer;user-select:none}
+.rm-ph-head:hover{background:rgba(255,255,255,.03)}
+.rm-caret{transition:transform .15s;color:var(--muted);font-size:.8rem;width:.8rem;text-align:center}
+.rm-phase.open .rm-caret{transform:rotate(90deg)}
+.rm-ph-title{font-weight:600;font-size:.9rem}
+.rm-count{margin-left:auto;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.pill{font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;padding:.15rem .45rem;border-radius:20px;border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+.pill.next{color:var(--accent);border-color:var(--accent)}
+.rm-ph-body{display:none;padding:.2rem .8rem .75rem 1.65rem}
+.rm-phase.open .rm-ph-body{display:block}
+.rm-goal{font-size:.78rem;color:var(--muted);margin:.15rem 0 .55rem}
+.rm-step{display:flex;gap:.5rem;align-items:flex-start;font-size:.83rem;padding:.2rem 0;cursor:pointer}
+.rm-step input{margin-top:.2rem;flex:none}
+.rm-step.done span{color:var(--muted);text-decoration:line-through}
+.rm-actions{display:flex;gap:.5rem;margin-top:.7rem}
 </style>
 </head>
 <body>
@@ -39,15 +90,26 @@ canvas{width:100%;height:600px;background:linear-gradient(#171b24,#10131a);borde
     </svg>
     <h1>Humanoid Body Studio</h1>
   </header>
-  <p class="sub">Describe a body and it assembles &mdash; segmented spine, fingered hands, legs or a wheeled base &mdash; then renders it in 3D and animates it. Runs entirely in your browser.</p>
+  <p class="sub">Describe a body or pick a preset, then <b>click any part to edit it</b>, add or remove whole limbs, isolate subsystems, and pose or walk it in 3D. A full bot builder, entirely in your browser.</p>
 
   <div class="runbar">
     <input id="brief" type="text" value="humanoid service robot with fingered hands"
       placeholder="e.g. mobile robot with wheeled base and gripper hands · exoskeleton · headless service arm-bot">
     <button class="btn" id="build">Build from brief</button>
   </div>
+  <div class="presets" id="presets"></div>
 
   <div class="bar">
+    <label>Show <select id="show">
+      <option value="all">Whole body</option>
+      <option value="legs">Legs</option>
+      <option value="torso">Torso</option>
+      <option value="hands">Hands</option>
+      <option value="fingers">Fingers</option>
+      <option value="feet">Feet &amp; toes</option>
+      <option value="servos">Servos</option>
+      <option value="wiring">Wiring</option>
+    </select></label>
     <label>Animate <select id="anim"><option value="none">None</option><option value="wave">Wave</option><option value="walk">Walk</option></select></label>
     <button class="btn ghost" id="play">▶ Play</button>
     <button class="btn ghost" id="dl-urdf">Download URDF</button>
@@ -55,20 +117,52 @@ canvas{width:100%;height:600px;background:linear-gradient(#171b24,#10131a);borde
   </div>
 
   <div class="stats" id="stats"></div>
-  <canvas id="c" width="1180" height="600"></canvas>
-  <div class="ctl">
-    <span>Pose <input type="range" id="pose" min="0" max="100" value="14"></span>
-    <span>Spin <input type="range" id="spin" min="0" max="100" value="0"></span>
-    <span>Zoom <input type="range" id="zoom" min="120" max="420" value="230"></span>
+
+  <div class="builder">
+    <aside class="pane">
+      <h2>Design</h2>
+      <div style="display:flex;gap:.4rem;margin-bottom:.5rem">
+        <button class="btn ghost mini" id="save-design">Save</button>
+        <label class="btn ghost mini" style="text-align:center;cursor:pointer;margin:0">Import<input type="file" id="import-design" accept=".json,application/json" style="display:none"></label>
+      </div>
+      <select id="load-design" style="width:100%;padding:.42rem;border:1px solid var(--border);border-radius:7px;background:var(--panel2);color:var(--text)"><option value="">Load saved…</option></select>
+
+      <h2>Build</h2>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.5rem">
+        <button class="btn ghost mini" id="add-arm">+ Arm</button>
+        <button class="btn ghost mini" id="add-leg">+ Leg</button>
+        <button class="btn ghost mini" id="del-limb">Remove limb</button>
+      </div>
+      <label style="display:flex;gap:.4rem;align-items:center;font-size:.78rem;color:var(--muted)"><input type="checkbox" id="mirror"> Mirror left/right edits</label>
+
+      <h2>Parts</h2>
+      <p class="hint">Click a part here or in the 3D view to select it, then edit size, material, and joint limits.</p>
+      <div class="tree" id="tree"></div>
+      <div class="editor empty" id="editor">Select a part to edit it.</div>
+    </aside>
+
+    <div class="viewport">
+      <canvas id="c" width="1180" height="600"></canvas>
+      <div class="ctl">
+        <span>Pose <input type="range" id="pose" min="0" max="100" value="14"></span>
+        <span>Spin <input type="range" id="spin" min="0" max="100" value="0"></span>
+        <span>Zoom <input type="range" id="zoom" min="120" max="420" value="230"></span>
+        <label style="display:flex;gap:.35rem;align-items:center"><input type="checkbox" id="cog" checked> Center of gravity</label>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
   </div>
-  <div class="legend" id="legend"></div>
-  <p class="foot">Standalone &mdash; each part is a kinematic node in a tree rooted at the pelvis; forward kinematics runs over every joint each frame. The exported URDF is a valid tree (links + joints with axes, limits, and origins). Nothing is sent anywhere.</p>
+
+  <section class="roadmap" id="roadmap"></section>
+
+  <p class="foot">Standalone &mdash; each part is a kinematic node in a tree rooted at the base; forward kinematics runs over every joint each frame, respecting per-joint limits. The exported URDF is a valid tree (links + joints with axes, limits, and origins). Nothing is sent anywhere.</p>
 </div>
 
 <script>
 "use strict";
 var DENSITY={steel:7850,aluminium:2700,"carbon-fibre":1600};
 var MAT_COLOR={steel:"#8d9199",aluminium:"#cdd2d9","carbon-fibre":"#4a4a58"};
+var JOINT_COLOR={hinge:"#e0aa3e",twist:"#4aa3ff",roll:"#9b7bff",pivot:"#35d399",fixed:"#6b7280"};
 function round4(x){return Math.round(x*1e4)/1e4;}
 function cylMass(r,l,m){return round4(DENSITY[m]*Math.PI*r*r*l);}
 
@@ -85,13 +179,14 @@ function matToRpy(R){var sy=Math.sqrt(R[0][0]*R[0][0]+R[1][0]*R[1][0]);
   return [Math.atan2(-R[1][2],R[1][1]),Math.atan2(-R[2][0],sy),0];}
 
 /* ---- kinematic tree ----
- * node = {name, mount:{pos,rot}, link:{len,rad,mat}|null, joint:{axis,rest,pose,walk:[amp,ph],wave:[amp,ph]}|null, children:[]}
- * mount is applied in the parent's END frame.
+ * node = {name, mount:{pos,rot}, link:{len,rad,mat}|null, joint:{axis,rest,pose,walk,wave,limit?,ik?}|null, children:[]}
  */
 function n(name,mount,link,joint,children){return {name:name,mount:mount||{pos:[0,0,0],rot:I3},link:link,joint:joint,children:children||[]};}
 function lk(len,rad,mat){return {len:len,rad:rad,mat:mat};}
 function jt(axis,rest,pose,walk,wave){return {axis:axis,rest:rest||0,pose:pose||0,walk:walk||[0,0],wave:wave||[0,0]};}
 function mnt(pos,rot){return {pos:pos||[0,0,0],rot:rot||I3};}
+function jointType(j){ if(!j) return "fixed"; var a=j.axis;
+  if(a[2]===1||a[2]===-1) return "twist"; if(a[1]===1||a[1]===-1) return "roll"; if(a[0]===1||a[0]===-1) return "hinge"; return "pivot"; }
 var DOWN=rotX(Math.PI);
 
 function parseBrief(t){
@@ -107,7 +202,6 @@ function parseBrief(t){
 }
 
 function hand(prefix, mat){
-  // palm + three fingers, each two phalanges
   var fingers=[];
   [-0.02,0,0.02].forEach(function(dx,i){
     fingers.push(
@@ -123,7 +217,6 @@ function arm(side, x, splay, opts){
                          : [ n(side+"_hand", mnt(), lk(0.10,0.026,"carbon-fibre"), jt([1,0,0],0,0.3), []) ];
   var fore = n(side+"_fore", mnt(), lk(0.26*opts.reach,0.032,"aluminium"),
               jt([1,0,0],0.15,0.9,[0,0],(side==="arm_r"?[0.6,0]:[0,0])), hnd);
-  // shoulder walk-swing opposite to same-side leg; wave lifts right arm
   var swing = (side==="arm_l") ? [0.35,0] : [0.35,Math.PI];
   var wave  = (side==="arm_r") ? [0.9,0] : [0,0];
   return n(side+"_upper", mnt([x,0,0], mm(DOWN, rotY(splay))),
@@ -134,7 +227,9 @@ function arm(side, x, splay, opts){
 function leg(side, x, opts){
   var r=opts.legScale;
   var phase = (side==="leg_l") ? 0 : Math.PI;
-  var foot = n(side+"_foot", mnt([0,0,0], rotX(1.35)), lk(0.16,0.038*r,"carbon-fibre"), jt([1,0,0],0,0.1), []);
+  var toes=[-0.02,0,0.02].map(function(dx,i){
+    return n(side+"_toe"+i, mnt([dx,0,0]), lk(0.05,0.015*r,"carbon-fibre"), jt([1,0,0],0.1,0.2), []); });
+  var foot = n(side+"_foot", mnt([0,0,0], rotX(1.35)), lk(0.16,0.038*r,"carbon-fibre"), jt([1,0,0],0,0.1), toes);
   var shin = n(side+"_shin", mnt(), lk(0.43,0.045*r,"aluminium"),
               jt([1,0,0],0.05,-0.9,[0.5,phase+Math.PI]), [foot]);
   return n(side+"_thigh", mnt([x,0,0], DOWN), lk(0.45,0.055*r,"steel"),
@@ -145,7 +240,6 @@ function wheel(name,x,y){ return n(name, mnt([x,y,0], rotY(Math.PI/2)), lk(0.12,
 
 function buildBody(brief){
   var o=parseBrief(brief), children=[];
-  // spine (segmented) up to chest, with head + arms on the chest
   var chestKids=[];
   if(o.head) chestKids.push(n("neck", mnt([0,0,0]), lk(0.10,0.032,"aluminium"), jt([1,0,0],0,0.15),
       [ n("head", mnt(), lk(0.20,0.090,"carbon-fibre"), jt([0,0,1],0,0.2,[0,0],[0.4,0]), []) ]));
@@ -162,9 +256,8 @@ function buildBody(brief){
   }
   children.push(spine);
 
-  // lower body: legs OR wheeled base
   if(o.wheels){
-    var post=n("post", mnt(), lk(0.14,0.03,"steel"), null, []);            // pelvis -> axle height (points down via DOWN below)
+    var post=n("post", mnt(), lk(0.14,0.03,"steel"), null, []);
     var base=n("chassis", mnt([0,0,0], DOWN), lk(0.16,0.045,"steel"), null,
       [post, wheel("wheel_fl",-0.20,0.16),wheel("wheel_fr",0.20,0.16),wheel("wheel_bl",-0.20,-0.16),wheel("wheel_br",0.20,-0.16)]);
     children.push(base);
@@ -177,20 +270,86 @@ function buildBody(brief){
   return {name:"humanoid", brief:brief, opts:o, root:root, base:[0,0,0.90]};
 }
 
+/* ---- preset builders (Phase 6) ---- */
+function qleg(name,x,y,phase){
+  var foot=n(name+"_foot", mnt([0,0,0], rotX(-1.2)), lk(0.08,0.028,"carbon-fibre"), jt([1,0,0],0,0.1), []);
+  var lower=n(name+"_lower", mnt([0,0,0], rotX(0.6)), lk(0.20,0.030,"aluminium"), jt([1,0,0],0.3,-0.6,[0.5,phase+Math.PI]), [foot]);
+  return n(name+"_upper", mnt([x,y,0], DOWN), lk(0.20,0.036,"steel"), jt([1,0,0],0,0.5,[0.5,phase]), [lower]);
+}
+function buildQuadruped(){
+  var head=n("head", mnt([0,0.05,0.04], rotX(-1.3)), lk(0.16,0.060,"carbon-fibre"), jt([1,0,0],0,0.2,[0,0],[0.3,0]), []);
+  var spine=n("spine", mnt([0,-0.21,0.02], rotX(-Math.PI/2)), lk(0.44,0.055,"steel"), null, [head]);
+  var core=n("core", mnt([0,0,0]), lk(0.05,0.05,"steel"), null,
+    [spine, qleg("leg_fl",-0.12,0.16,0), qleg("leg_fr",0.12,0.16,Math.PI),
+            qleg("leg_bl",-0.12,-0.16,Math.PI), qleg("leg_br",0.12,-0.16,0)]);
+  return {name:"quadruped", brief:"quadruped", opts:{wheels:false,fingers:false,head:true,spine:1,legScale:1,reach:1}, root:core, base:[0,0,0.46]};
+}
+function buildGripperArm(){
+  var o={fingers:true,head:false,wheels:false,spine:1,legScale:1,reach:1.1};
+  var grip=hand("arm_hand","carbon-fibre");
+  var fore=n("arm_fore", mnt([0,0,0], rotY(0.5)), lk(0.30,0.030,"aluminium"), jt([1,0,0],0.4,0.9), [grip]);
+  var upper=n("arm_upper", mnt([0,0,0], rotY(-0.9)), lk(0.32,0.042,"steel"), jt([1,0,0],0.2,0.6), [fore]);
+  var shoulder=n("shoulder", mnt([0,0,0]), lk(0.07,0.050,"steel"), jt([0,0,1],0,0.5,[0,0],[0.6,0]), [upper]);
+  var column=n("column", mnt([0,0,0]), lk(0.50,0.055,"steel"), null, [shoulder]);
+  var base=n("base", mnt([0,0,0]), lk(0.05,0.14,"steel"), null, [column]);
+  return {name:"gripper-arm", brief:"gripper arm", opts:o, root:base, base:[0,0,0.03]};
+}
+var PRESETS=[
+  {id:"humanoid", label:"Humanoid", brief:"humanoid service robot with fingered hands"},
+  {id:"rover",    label:"Wheeled rover", brief:"mobile robot with wheeled base and gripper hands"},
+  {id:"exo",      label:"Exoskeleton", brief:"exoskeleton heavy humanoid with segmented spine"},
+  {id:"quad",     label:"Quadruped", fn:buildQuadruped},
+  {id:"grip",     label:"Gripper arm", fn:buildGripperArm}
+];
+
 /* ---- forward kinematics over the tree ---- */
 function jointAngle(j,poseNorm,mode,t){
   if(!j) return 0;
-  var a=j.rest + j.pose*poseNorm;
+  var a=j.rest + j.pose*poseNorm + (j.ik||0);
   if(mode==="walk") a += j.walk[0]*Math.sin(2*Math.PI*0.8*t + j.walk[1]);
   if(mode==="wave") a += j.wave[0]*Math.sin(2*Math.PI*1.1*t + j.wave[1]);
+  if(j.limit) a=Math.max(j.limit[0],Math.min(j.limit[1],a));
   return a;
+}
+function vsub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function vdot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function vcross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function projPlane(v,ax){var d=vdot(v,ax);return[v[0]-ax[0]*d,v[1]-ax[1]*d,v[2]-ax[2]*d];}
+function fkFrames(poseNorm,mode,t){
+  var map={};
+  (function rec(node,frame){
+    var Rm=mm(frame.rot,node.mount.rot), P=add(frame.pos,mv(frame.rot,node.mount.pos)), Rj=Rm, axisW=null;
+    if(node.joint){ axisW=mv(Rm,node.joint.axis); Rj=mm(Rm,rotAxis(node.joint.axis,jointAngle(node.joint,poseNorm,mode,t))); }
+    var tip=P; if(node.link) tip=add(P,mv(Rj,[0,0,node.link.len]));
+    if(node.link) map[node.name]={pivot:P,axisW:axisW,tip:tip};
+    var cf={pos:node.link?tip:P,rot:Rj};
+    node.children.forEach(function(c){rec(c,cf);});
+  })(body.root,{pos:body.base.slice(),rot:I3});
+  return map;
+}
+function ikSolve(endName,target){
+  var chain=[],cur=endName;
+  while(cur&&chain.length<5){ var nd=nodeIndex[cur]; if(nd&&nd.joint) chain.push(cur); var par=findParent(body.root,cur); cur=par?par.name:null; }
+  var pose=(+document.getElementById("pose").value)/100, tm=currentTime();
+  for(var it=0;it<14;it++){
+    for(var ci=0;ci<chain.length;ci++){
+      var F=fkFrames(pose,mode,tm), tip=F[endName].tip, fr=F[chain[ci]]; if(!fr||!fr.axisW) continue;
+      var ax=fr.axisW, al=Math.hypot(ax[0],ax[1],ax[2])||1; ax=[ax[0]/al,ax[1]/al,ax[2]/al];
+      var v1=projPlane(vsub(tip,fr.pivot),ax), v2=projPlane(vsub(target,fr.pivot),ax);
+      if(Math.hypot(v1[0],v1[1],v1[2])<1e-4||Math.hypot(v2[0],v2[1],v2[2])<1e-4) continue;
+      var ang=Math.atan2(vdot(vcross(v1,v2),ax),vdot(v1,v2));
+      var j=nodeIndex[chain[ci]].joint;
+      j.ik=Math.max(-2.6,Math.min(2.6,(j.ik||0)+Math.max(-0.35,Math.min(0.35,ang))));
+    }
+  }
+  draw();
 }
 function fkNode(node, frame, poseNorm, mode, t, out){
   var R=mm(frame.rot, node.mount.rot);
   var P=add(frame.pos, mv(frame.rot, node.mount.pos));
   if(node.joint) R=mm(R, rotAxis(node.joint.axis, jointAngle(node.joint,poseNorm,mode,t)));
   var end=P;
-  if(node.link){ end=add(P, mv(R,[0,0,node.link.len])); out.push({a:P,b:end,mat:node.link.mat,rad:node.link.rad}); }
+  if(node.link){ end=add(P, mv(R,[0,0,node.link.len])); out.push({a:P,b:end,mat:node.link.mat,rad:node.link.rad,name:node.name,joint:node.joint?P:null,jtype:node.joint?jointType(node.joint):null}); }
   var childFrame={pos:end,rot:R};
   node.children.forEach(function(c){ fkNode(c,childFrame,poseNorm,mode,t,out); });
 }
@@ -200,27 +359,115 @@ function bodySegments(body,poseNorm,mode,t){
 function walkTree(node,fn){ fn(node); node.children.forEach(function(c){walkTree(c,fn);}); }
 
 /* ---- rendering ---- */
-var body=null, yaw=-0.5, pitch=-0.10, dragging=false, lx=0, ly=0, mode="none", playing=false, t0=0, rafId=null;
-var canvas=document.getElementById("c"), ctx=canvas.getContext("2d");
-function project(v){
-  var extraYaw=(+document.getElementById("spin").value)/100*Math.PI*2, Y=yaw+extraYaw;
-  var cy=Math.cos(Y),sy=Math.sin(Y),cp=Math.cos(pitch),sp=Math.sin(pitch);
-  var x=v[0]*cy-v[1]*sy, y=v[0]*sy+v[1]*cy, z=v[2], y2=y*cp-z*sp, z2=y*sp+z*cp, scale=+document.getElementById("zoom").value;
-  return {x:canvas.width/2+x*scale, y:canvas.height*0.90-z2*scale, depth:y2};
+var body=null, yaw=-0.5, pitch=-0.10, dragging=false, lx=0, ly=0, mode="none", playing=false, t0=0, rafId=null, highlight="all", showCoG=true, ikTarget=null, mirrorEdits=false;
+function partOf(name){
+  if(!name) return "other";
+  if(/_f\d/.test(name)) return "fingers";
+  if(/toe/.test(name) || /foot/.test(name)) return "feet";
+  if(/palm|hand/.test(name)) return "hands";
+  if(/thigh|shin|_upper|_lower/.test(name) && !/arm/.test(name)) return "legs";
+  if(/upper|fore/.test(name)) return "arms";
+  if(/pelvis|spine|chest|core|column|base/.test(name)) return "torso";
+  if(/neck|head/.test(name)) return "head";
+  return "other";
 }
+var canvas=document.getElementById("c");
+var gl=canvas.getContext("webgl",{antialias:true,alpha:false})||canvas.getContext("experimental-webgl");
 function currentTime(){ return playing ? (performance.now()-t0)/1000 : 0; }
+
+/* ---- mat4 (column-major) ---- */
+function m4mul(a,b){var o=new Array(16);for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+function m4persp(fovy,asp,n,f){var t=1/Math.tan(fovy/2);return[t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0];}
+function m4look(e,c,up){var z=[e[0]-c[0],e[1]-c[1],e[2]-c[2]];var zl=Math.hypot(z[0],z[1],z[2]);z=[z[0]/zl,z[1]/zl,z[2]/zl];
+  var x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];var xl=Math.hypot(x[0],x[1],x[2])||1;x=[x[0]/xl,x[1]/xl,x[2]/xl];
+  var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+  return[x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]),-(y[0]*e[0]+y[1]*e[1]+y[2]*e[2]),-(z[0]*e[0]+z[1]*e[1]+z[2]*e[2]),1];}
+function m4vec(m,v){return[m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12]*v[3],m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13]*v[3],
+  m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14]*v[3],m[3]*v[0]+m[7]*v[1]+m[11]*v[2]+m[15]*v[3]];}
+function hexRgb(h){return[parseInt(h.substr(1,2),16)/255,parseInt(h.substr(3,2),16)/255,parseInt(h.substr(5,2),16)/255];}
+
+/* ---- GL program ---- */
+var prog,aPos,aNorm,aCol,uPV,uLight,vbo;
+(function initGL(){
+  if(!gl) return;
+  function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}
+  var VS="attribute vec3 aPos;attribute vec3 aNorm;attribute vec3 aCol;uniform mat4 uPV;varying vec3 vN;varying vec3 vC;void main(){vN=aNorm;vC=aCol;gl_Position=uPV*vec4(aPos,1.0);}";
+  var FS="precision mediump float;varying vec3 vN;varying vec3 vC;uniform vec3 uLight;void main(){vec3 n=normalize(vN);float d=max(dot(n,uLight),0.0);float f=max(dot(n,-uLight),0.0)*0.22;gl_FragColor=vec4(vC*(0.32+0.82*d+f),1.0);}";
+  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+  aPos=gl.getAttribLocation(prog,"aPos");aNorm=gl.getAttribLocation(prog,"aNorm");aCol=gl.getAttribLocation(prog,"aCol");
+  uPV=gl.getUniformLocation(prog,"uPV");uLight=gl.getUniformLocation(prog,"uLight");
+  vbo=gl.createBuffer();gl.enable(gl.DEPTH_TEST);gl.clearColor(0.055,0.065,0.085,1);
+})();
+
+/* ---- geometry ---- */
+var SIDES=12;
+function pushTri(V,p1,n1,p2,n2,p3,n3,c){[[p1,n1],[p2,n2],[p3,n3]].forEach(function(pn){V.push(pn[0][0],pn[0][1],pn[0][2],pn[1][0],pn[1][1],pn[1][2],c[0],c[1],c[2]);});}
+function cyl(V,a,b,r,c,flat){
+  var ax=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],len=Math.hypot(ax[0],ax[1],ax[2])||1e-6,d=[ax[0]/len,ax[1]/len,ax[2]/len];
+  var up=Math.abs(d[2])<0.9?[0,0,1]:[1,0,0];
+  var u=[up[1]*d[2]-up[2]*d[1],up[2]*d[0]-up[0]*d[2],up[0]*d[1]-up[1]*d[0]];var ul=Math.hypot(u[0],u[1],u[2])||1;u=[u[0]/ul,u[1]/ul,u[2]/ul];
+  var v=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]];
+  function ring(i){var t=i/SIDES*6.2831853,cs=Math.cos(t),sn=Math.sin(t);
+    var nrm=[u[0]*cs+v[0]*sn,u[1]*cs+v[1]*sn,u[2]*cs+v[2]*sn];
+    return{na:[a[0]+nrm[0]*r,a[1]+nrm[1]*r,a[2]+nrm[2]*r],nb:[b[0]+nrm[0]*r,b[1]+nrm[1]*r,b[2]+nrm[2]*r],n:flat?[0,0,1]:nrm};}
+  for(var i=0;i<SIDES;i++){var A=ring(i),B=ring(i+1);
+    pushTri(V,A.na,A.n,A.nb,A.n,B.nb,B.n,c);pushTri(V,A.na,A.n,B.nb,B.n,B.na,B.n,c);
+    pushTri(V,a,[-d[0],-d[1],-d[2]],A.na,A.n,B.na,B.n,c);
+    pushTri(V,b,d,B.nb,B.n,A.nb,A.n,c);}
+}
+function box(V,ctr,s,c){var x=s,y=s,z=s,p=ctr;
+  var v=[[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]].map(function(o){return[p[0]+o[0],p[1]+o[1],p[2]+o[2]];});
+  var faces=[[0,1,2,3,[0,0,-1]],[4,5,6,7,[0,0,1]],[0,1,5,4,[0,-1,0]],[2,3,7,6,[0,1,0]],[1,2,6,5,[1,0,0]],[0,3,7,4,[-1,0,0]]];
+  faces.forEach(function(f){pushTri(V,v[f[0]],f[4],v[f[1]],f[4],v[f[2]],f[4],c);pushTri(V,v[f[0]],f[4],v[f[2]],f[4],v[f[3]],f[4],c);});
+}
+
+function camera(){
+  var Y=yaw+(+document.getElementById("spin").value)/100*6.2831853;
+  var elev=Math.max(-1.3,Math.min(1.3,-pitch));
+  var zoom=+document.getElementById("zoom").value, dist=3.8-(zoom-120)/300*2.4;
+  var ctr=[0,0,0.9], ce=Math.cos(elev),se=Math.sin(elev);
+  var eye=[ctr[0]+dist*ce*Math.sin(Y),ctr[1]+dist*ce*Math.cos(Y),ctr[2]+dist*se];
+  return m4mul(m4persp(0.82,canvas.width/canvas.height,0.05,50),m4look(eye,ctr,[0,0,1]));
+}
+var lastPV=null;
+function projectToScreen(p){var c=m4vec(lastPV||camera(),[p[0],p[1],p[2],1]);
+  return{x:(c[0]/c[3]*0.5+0.5)*canvas.width,y:(1-(c[1]/c[3]*0.5+0.5))*canvas.height};}
+
+var DIM=hexRgb("#2f3441"),ACCENT=hexRgb("#8b7bff"),GREEN=hexRgb("#35d399"),WIRE=hexRgb("#ff7043"),GROUND=hexRgb("#12151d"),SHADOW=[0.02,0.025,0.035];
+
 function draw(){
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.strokeStyle="rgba(255,255,255,.05)";ctx.lineWidth=1;
-  for(var g=-6;g<=6;g++){var a=project([g*0.15,-0.9,0]),b=project([g*0.15,0.9,0]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-    var c=project([-0.9,g*0.15,0]),d=project([0.9,g*0.15,0]);ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.stroke();}
-  if(!body) return;
-  var segs=bodySegments(body,(+document.getElementById("pose").value)/100,mode,currentTime());
-  segs.sort(function(s1,s2){return (project(s1.a).depth+project(s1.b).depth)-(project(s2.a).depth+project(s2.b).depth);});
-  segs.forEach(function(s){var a=project(s.a),b=project(s.b);
-    ctx.strokeStyle=MAT_COLOR[s.mat]||"#8a8a99";ctx.lineWidth=Math.max(3,Math.min(30,s.rad*(+document.getElementById("zoom").value)*2.1));ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-    ctx.fillStyle="rgba(106,91,240,.85)";ctx.beginPath();ctx.arc(a.x,a.y,2.6,0,7);ctx.fill();});
+  if(!gl){ return; }
+  var PV=camera(); lastPV=PV;
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  var V=[];
+  var g=2.2, gz=-0.005;
+  pushTri(V,[-g,-g,gz],[0,0,1],[g,-g,gz],[0,0,1],[g,g,gz],[0,0,1],GROUND);
+  pushTri(V,[-g,-g,gz],[0,0,1],[g,g,gz],[0,0,1],[-g,g,gz],[0,0,1],GROUND);
+  if(body){
+    var segs=bodySegments(body,(+document.getElementById("pose").value)/100,mode,currentTime());
+    var isPart=["legs","torso","hands","fingers","feet"].indexOf(highlight)>=0, overlay=(highlight==="servos"||highlight==="wiring");
+    segs.forEach(function(s){ cyl(V,[s.a[0],s.a[1],0.004],[s.b[0],s.b[1],0.004],Math.max(s.rad,0.02),SHADOW,true); });
+    segs.forEach(function(s){ var part=partOf(s.name), dim=(isPart&&part!==highlight)||overlay;
+      var col = (s.name===selName)?GREEN : dim?DIM : (isPart&&part===highlight)?ACCENT : hexRgb(MAT_COLOR[s.mat]||"#8a8a99");
+      cyl(V,s.a,s.b,s.name===selName?s.rad+0.004:s.rad,col,false); });
+    if(highlight==="servos") segs.forEach(function(s){ if(s.joint) box(V,s.joint,Math.max(s.rad*1.1,0.022),hexRgb(JOINT_COLOR[s.jtype]||"#e0aa3e")); });
+    if(highlight==="wiring") segs.forEach(function(s){ cyl(V,s.a,s.b,0.006,WIRE,false); });
+    if(showCoG){ var cg=computeCoG(); if(cg){ var mc=cg.balanced?hexRgb("#35d399"):hexRgb("#e5484d");
+      box(V,cg.cog,0.03,mc); cyl(V,[cg.cog[0],cg.cog[1],0.01],cg.cog,0.004,mc,false);
+      if(cg.poly){var q=cg.poly,pz=0.008; pushTri(V,[q[0],q[2],pz],[0,0,1],[q[1],q[2],pz],[0,0,1],[q[1],q[3],pz],[0,0,1],mc);
+        pushTri(V,[q[0],q[2],pz],[0,0,1],[q[1],q[3],pz],[0,0,1],[q[0],q[3],pz],[0,0,1],mc);} } }
+    if(ikTarget){ box(V,ikTarget,0.028,hexRgb("#6a5bf0")); }
+  }
+  var arr=new Float32Array(V);
+  gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.DYNAMIC_DRAW);
+  var st=36;
+  gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,st,0);
+  gl.enableVertexAttribArray(aNorm);gl.vertexAttribPointer(aNorm,3,gl.FLOAT,false,st,12);
+  gl.enableVertexAttribArray(aCol);gl.vertexAttribPointer(aCol,3,gl.FLOAT,false,st,24);
+  gl.uniformMatrix4fv(uPV,false,new Float32Array(PV));
+  gl.uniform3f(uLight,0.4,0.5,0.78);
+  gl.drawArrays(gl.TRIANGLES,0,V.length/9);
 }
 function loop(){ if(!playing) return; draw(); rafId=requestAnimationFrame(loop); }
 
@@ -230,20 +477,40 @@ function bodyStats(body){
   bodySegments(body,0,"none",0).forEach(function(s){ top=Math.max(top,s.a[2],s.b[2]); });
   return {dof:dof,mass:round4(mass),height:round4(top),parts:parts};
 }
+function computeCoG(){
+  if(!body) return null;
+  var segs=bodySegments(body,(+document.getElementById("pose").value)/100,mode,currentTime());
+  var m=0,cx=0,cy=0,cz=0,feet=[];
+  segs.forEach(function(s){ var L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1],s.b[2]-s.a[2]);
+    var mw=cylMass(s.rad,L,s.mat), mid=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2,(s.a[2]+s.b[2])/2];
+    m+=mw; cx+=mid[0]*mw; cy+=mid[1]*mw; cz+=mid[2]*mw;
+    if(partOf(s.name)==="feet"){ feet.push([s.a[0],s.a[1]]); feet.push([s.b[0],s.b[1]]); } });
+  if(m<=0) return null;
+  var cog=[cx/m,cy/m,cz/m], balanced=true, poly=null;
+  if(feet.length){ var xs=feet.map(function(p){return p[0];}),ys=feet.map(function(p){return p[1];}),pad=0.06;
+    var xmin=Math.min.apply(0,xs)-pad,xmax=Math.max.apply(0,xs)+pad,ymin=Math.min.apply(0,ys)-pad,ymax=Math.max.apply(0,ys)+pad;
+    balanced=cog[0]>=xmin&&cog[0]<=xmax&&cog[1]>=ymin&&cog[1]<=ymax; poly=[xmin,xmax,ymin,ymax]; }
+  return {cog:cog,balanced:balanced,poly:poly,mass:m};
+}
 function renderStats(){
-  var s=bodyStats(body), o=body.opts;
-  var tags=[o.wheels?"wheeled base":"legs", o.fingers?"fingered hands":"simple hands", o.head?"head":"headless", o.spine+"-seg spine"];
+  var s=bodyStats(body), o=body.opts||{};
+  var tags=[body.name, o.wheels?"wheeled":"", o.fingers?"fingered":"", (o.head===false?"headless":"")].filter(Boolean);
   document.getElementById("stats").innerHTML=
     '<span class="stat"><b>'+tags.join(" · ")+'</b></span>'+
     '<span class="stat">Parts <b>'+s.parts+'</b></span>'+
     '<span class="stat">DOF <b>'+s.dof+'</b></span>'+
     '<span class="stat">Mass <b>'+s.mass.toFixed(1)+' kg</b></span>'+
-    '<span class="stat">Height <b>'+s.height.toFixed(2)+' m</b></span>';
-  document.getElementById("legend").innerHTML=Object.keys(MAT_COLOR).map(function(m){return '<span style="--c:'+MAT_COLOR[m]+'">'+m+'</span>';}).join("");
+    '<span class="stat">Height <b>'+s.height.toFixed(2)+' m</b></span>'+
+    (function(){var cg=computeCoG(); if(!cg)return "";
+      return '<span class="stat">CoG z <b>'+cg.cog[2].toFixed(2)+' m</b></span>'+
+        '<span class="stat" style="color:'+(cg.balanced?"var(--ok)":"var(--danger)")+'"><b>'+(cg.balanced?"Balanced ✓":"Unbalanced ✗")+'</b></span>';})();
+  document.getElementById("legend").innerHTML=
+    Object.keys(MAT_COLOR).map(function(m){return '<span style="--c:'+MAT_COLOR[m]+'">'+m+'</span>';}).join("")+
+    ' &nbsp; '+['hinge','twist','roll'].map(function(k){return '<span style="--c:'+JOINT_COLOR[k]+'">'+k+' joint</span>';}).join("");
 }
 
-/* ---- URDF export (valid tree) ---- */
-function urdfColor(m){return {steel:"0.55 0.57 0.60 1",aluminium:"0.80 0.82 0.85 1","carbon-fibre":"0.15 0.15 0.18 1"}[m];}
+/* ---- URDF export ---- */
+function urdfColor(m){return {steel:"0.55 0.57 0.60 1",aluminium:"0.80 0.82 0.85 1","carbon-fibre":"0.15 0.15 0.18 1"}[m]||"0.6 0.6 0.6 1";}
 function toUrdf(body){
   function f(x){return (+x).toFixed(4);}
   var out=['<?xml version="1.0"?>','<robot name="'+body.name+'">'];
@@ -259,7 +526,8 @@ function toUrdf(body){
       out.push('  <joint name="'+node.name+'_joint" type="'+(node.joint?"revolute":"fixed")+'">',
         '    <parent link="'+parentName+'"/><child link="'+node.name+'"/>',
         '    <origin xyz="'+node.mount.pos.map(f).join(" ")+'" rpy="'+rpy.map(function(v){return v.toFixed(4);}).join(" ")+'"/>');
-      if(node.joint) out.push('    <axis xyz="'+node.joint.axis.join(" ")+'"/><limit lower="-3.1416" upper="3.1416" effort="80" velocity="2.0"/>');
+      if(node.joint){ var lim=node.joint.limit||[-3.1416,3.1416];
+        out.push('    <axis xyz="'+node.joint.axis.join(" ")+'"/><limit lower="'+f(lim[0])+'" upper="'+f(lim[1])+'" effort="80" velocity="2.0"/>'); }
       out.push('  </joint>');
       parentName=node.name;
     }
@@ -269,11 +537,265 @@ function toUrdf(body){
   emit(body.root,"world");
   out.push('</robot>'); return out.join("\n")+"\n";
 }
-function download(name,text,type){var b=new Blob([text],{type:type||"text/plain"}),u=URL.createObjectURL(b),a=document.createElement("a");
-  a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},800);}
+function download(name,text,type){
+  var api=(typeof window!=="undefined"&&window.claude&&window.claude.use)?window.claude:null;
+  if(!api){var b=new Blob([text],{type:type||"text/plain"}),u=URL.createObjectURL(b),a=document.createElement("a");
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},800);return;}
+  api.use("downloads").then(function(dl){ if(!dl)return;
+    dl.save({filename:name,data:text}).catch(function(e){
+      if(e&&(e.code==="rejected_extension"||e.code==="extension_not_enabled"))
+        dl.save({filename:name.replace(/\.[^.]+$/,"")+".txt",data:text}).catch(function(){}); }); });
+}
+
+/* ---- design pane: parts tree + property editor + picking ---- */
+var selName=null, nodeIndex={}, MATERIALS=["steel","aluminium","carbon-fibre"];
+function indexNodes(){ nodeIndex={}; walkTree(body.root,function(nd){ if(nd.link) nodeIndex[nd.name]=nd; }); }
+function mirrorName(nm){
+  var parts=nm.split("_"), changed=false;
+  for(var i=0;i<parts.length;i++){ if(parts[i]==="l"){parts[i]="r";changed=true;} else if(parts[i]==="r"){parts[i]="l";changed=true;} }
+  return changed?parts.join("_"):null;
+}
+function mirrorPart(fn){ if(!mirrorEdits||!selName) return; var mn=mirrorName(selName); if(mn&&nodeIndex[mn]) fn(nodeIndex[mn]); }
+function renderTree(){
+  var host=document.getElementById("tree"), rows=[];
+  (function walk(nd,depth){
+    if(nd.link) rows.push('<div class="pi'+(nd.name===selName?" sel":"")+'" data-n="'+nd.name+'" style="padding-left:'+(0.45+depth*0.55)+'rem">'+
+      '<span class="sw" style="background:'+MAT_COLOR[nd.link.mat]+'"></span>'+nd.name+(nd.joint?'<span class="dof">servo</span>':'')+'</div>');
+    nd.children.forEach(function(c){ walk(c, nd.link?depth+1:depth); });
+  })(body.root,0);
+  host.innerHTML=rows.join("");
+  Array.prototype.forEach.call(host.querySelectorAll(".pi"),function(el){ el.addEventListener("click",function(){ selectPart(el.dataset.n); }); });
+}
+function renderEditor(){
+  var ed=document.getElementById("editor");
+  if(!selName||!nodeIndex[selName]){ ed.className="editor empty"; ed.textContent="Select a part to edit it."; return; }
+  var jnode=nodeIndex[selName], Lk=jnode.link;
+  ed.className="editor";
+  var isEnd=jnode.children.length===0;
+
+  var jointHtml="";
+  if(jnode.joint){ var ty=jointType(jnode.joint), lim=jnode.joint.limit||[-2.6,2.6];
+    jointHtml='<div class="row" style="margin-top:.65rem"><label>Joint type <span class="val"><span class="jt-sw" style="background:'+JOINT_COLOR[ty]+'"></span>'+ty+'</span></label></div>'+
+      '<div class="row"><label>Limit min <span class="val" id="v-lmin">'+Math.round(lim[0]*180/Math.PI)+'°</span></label><input type="range" id="e-lmin" min="-180" max="0" value="'+Math.round(lim[0]*180/Math.PI)+'"></div>'+
+      '<div class="row"><label>Limit max <span class="val" id="v-lmax">'+Math.round(lim[1]*180/Math.PI)+'°</span></label><input type="range" id="e-lmax" min="0" max="180" value="'+Math.round(lim[1]*180/Math.PI)+'"></div>';
+  }
+
+  var ikHtml="";
+  if(isEnd){
+    var tip=fkFrames((+document.getElementById("pose").value)/100,mode,currentTime())[selName].tip;
+    function ikRow(id,lb,val,mn,mx){ return '<div class="row"><label>'+lb+' <span class="val" id="v-'+id+'">'+val.toFixed(2)+'</span></label><input type="range" id="'+id+'" min="'+(mn*100)+'" max="'+(mx*100)+'" value="'+Math.round(val*100)+'"></div>'; }
+    ikHtml='<div class="row" style="margin-top:.75rem"><label>Inverse kinematics — reach this tip to:</label></div>'+
+      ikRow("ik-x","X",tip[0],-0.9,0.9)+ikRow("ik-y","Y (depth)",tip[1],-0.9,0.9)+ikRow("ik-z","Z (height)",tip[2],0,1.9)+
+      '<button class="btn ghost" id="ik-clear" style="width:100%;padding:.4rem;font-size:.78rem;margin-top:.3rem">Clear IK pose</button>';
+  }
+
+  ed.innerHTML='<div class="name">'+selName+(mirrorEdits&&mirrorName(selName)&&nodeIndex[mirrorName(selName)]?' <span class="val" style="color:var(--accent)">↔ mirrored</span>':'')+'</div>'+
+    '<div class="row"><label>Length <span class="val" id="v-len">'+Lk.len.toFixed(2)+' m</span></label><input type="range" id="e-len" min="2" max="60" value="'+Math.round(Lk.len*100)+'"></div>'+
+    '<div class="row"><label>Radius <span class="val" id="v-rad">'+(Lk.rad*1000).toFixed(0)+' mm</span></label><input type="range" id="e-rad" min="6" max="90" value="'+Math.round(Lk.rad*1000)+'"></div>'+
+    '<div class="row"><label>Material</label><select id="e-mat">'+MATERIALS.map(function(m){return '<option'+(m===Lk.mat?" selected":"")+'>'+m+'</option>';}).join("")+'</select></div>'+
+    jointHtml+
+    '<div class="row" style="display:flex;gap:.4rem;margin-top:.7rem">'+
+      '<button class="btn ghost" id="e-add" style="flex:1;padding:.42rem;font-size:.8rem">+ Add part</button>'+
+      (selName===body.root.name?"":'<button class="btn ghost" id="e-del" style="flex:1;padding:.42rem;font-size:.8rem;color:var(--danger);border-color:var(--danger)">Delete</button>')+'</div>'+ikHtml;
+
+  document.getElementById("e-len").addEventListener("input",function(e){ var vv=(+e.target.value)/100; Lk.len=vv; mirrorPart(function(m){m.link.len=vv;}); document.getElementById("v-len").textContent=vv.toFixed(2)+" m"; renderStats(); draw(); });
+  document.getElementById("e-rad").addEventListener("input",function(e){ var vv=(+e.target.value)/1000; Lk.rad=vv; mirrorPart(function(m){m.link.rad=vv;}); document.getElementById("v-rad").textContent=(vv*1000).toFixed(0)+" mm"; renderStats(); draw(); });
+  document.getElementById("e-mat").addEventListener("change",function(e){ Lk.mat=e.target.value; mirrorPart(function(m){m.link.mat=e.target.value;}); renderTree(); renderStats(); draw(); });
+  if(jnode.joint){
+    var setLim=function(){ var lo=(+document.getElementById("e-lmin").value)*Math.PI/180, hi=(+document.getElementById("e-lmax").value)*Math.PI/180;
+      jnode.joint.limit=[lo,hi]; mirrorPart(function(m){ if(m.joint) m.joint.limit=[lo,hi]; });
+      document.getElementById("v-lmin").textContent=Math.round(lo*180/Math.PI)+"°"; document.getElementById("v-lmax").textContent=Math.round(hi*180/Math.PI)+"°";
+      renderStats(); draw(); };
+    document.getElementById("e-lmin").addEventListener("input",setLim);
+    document.getElementById("e-lmax").addEventListener("input",setLim);
+  }
+  document.getElementById("e-add").addEventListener("click",addChild);
+  var del=document.getElementById("e-del"); if(del) del.addEventListener("click",deleteNode);
+  if(isEnd){
+    var ikApply=function(){ ikTarget=[(+document.getElementById("ik-x").value)/100,(+document.getElementById("ik-y").value)/100,(+document.getElementById("ik-z").value)/100];
+      document.getElementById("v-ik-x").textContent=ikTarget[0].toFixed(2);document.getElementById("v-ik-y").textContent=ikTarget[1].toFixed(2);document.getElementById("v-ik-z").textContent=ikTarget[2].toFixed(2);
+      ikSolve(selName,ikTarget); renderStats(); };
+    ["ik-x","ik-y","ik-z"].forEach(function(id){ document.getElementById(id).addEventListener("input",ikApply); });
+    document.getElementById("ik-clear").addEventListener("click",function(){ walkTree(body.root,function(nd){ if(nd.joint) nd.joint.ik=0; }); ikTarget=null; renderEditor(); renderStats(); draw(); });
+  }
+}
+function selectPart(name){ selName=name; renderTree(); renderEditor(); draw(); }
+var partCounter=0, limbCounter=0;
+function findParent(root,name){ var res=null; (function w(nd){ nd.children.forEach(function(c){ if(c.name===name)res=nd; else w(c); }); })(root); return res; }
+function addChild(){
+  if(!selName||!nodeIndex[selName]) return;
+  var nm="part_"+(++partCounter);
+  nodeIndex[selName].children.push(n(nm, mnt([0,0,0]), lk(0.12,0.028,"aluminium"), jt([1,0,0],0,0.4), []));
+  indexNodes(); renderStats(); renderTree(); selectPart(nm);
+}
+function prefixNames(nd,pfx){ nd.name=pfx+nd.name; nd.children.forEach(function(c){prefixNames(c,pfx);}); return nd; }
+function addLimb(kind){
+  if(!body) return;
+  var o=body.opts||parseBrief(""); o.fingers=(o.fingers!==false);
+  var pfx="x"+(++limbCounter)+"_";
+  var sign=(limbCounter%2)?1:-1;
+  var sub = (kind==="arm") ? arm("arm_l", 0.18*sign, 0.12*sign, o) : leg("leg_l", 0.10*sign, o);
+  prefixNames(sub,pfx);
+  var parentName = (kind==="arm") ? (nodeIndex["chest"]?"chest":body.root.name) : body.root.name;
+  if(selName && nodeIndex[selName] && (selName==="chest"||selName==="pelvis"||selName==="core"||/spine/.test(selName))) parentName=selName;
+  nodeIndex[parentName].children.push(sub);
+  indexNodes(); renderStats(); renderTree(); selectPart(sub.name);
+}
+function removeLimb(){
+  if(!selName||selName===body.root.name){ alert("Select a limb's root part (e.g. arm_l_upper or leg_r_thigh), then Remove limb."); return; }
+  deleteNode();
+}
+function deleteNode(){
+  if(!selName||selName===body.root.name) return;
+  var par=findParent(body.root,selName); if(!par)return;
+  par.children=par.children.filter(function(c){return c.name!==selName;});
+  mirrorPart(function(m){ var mp=findParent(body.root,m.name); if(mp) mp.children=mp.children.filter(function(c){return c.name!==m.name;}); });
+  selName=null; indexNodes(); renderStats(); renderTree(); renderEditor(); draw();
+}
+function distToSeg(px,py,x1,y1,x2,y2){ var dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy; if(l2===0)return Math.hypot(px-x1,py-y1);
+  var t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/l2)); return Math.hypot(px-(x1+t*dx),py-(y1+t*dy)); }
+function pick(e){
+  if(!body) return;
+  var rect=canvas.getBoundingClientRect();
+  var mx=(e.clientX-rect.left)*(canvas.width/rect.width), my=(e.clientY-rect.top)*(canvas.height/rect.height);
+  var segs=bodySegments(body,(+document.getElementById("pose").value)/100,mode,currentTime());
+  var best=null,bd=22;
+  segs.forEach(function(s){ if(!s.name)return; var a=projectToScreen(s.a),b=projectToScreen(s.b); var d=distToSeg(mx,my,a.x,a.y,b.x,b.y); if(d<bd){bd=d;best=s.name;} });
+  if(best) selectPart(best);
+}
+
+/* ---- save / load / import designs ---- */
+var DKEY="humanoid.designs.v1";
+function loadDesigns(){ try{return JSON.parse(localStorage.getItem(DKEY)||"{}");}catch(e){return{};} }
+function saveDesigns(d){ try{localStorage.setItem(DKEY,JSON.stringify(d));}catch(e){} }
+function refreshDesignList(){ var d=loadDesigns(),sel=document.getElementById("load-design");
+  sel.innerHTML='<option value="">Load saved…</option>'+Object.keys(d).map(function(k){return '<option>'+k+'</option>';}).join(""); }
+function saveDesign(){ if(!body)return; var name=prompt("Save design as:",body.name||"my-bot"); if(!name||!name.trim())return;
+  var d=loadDesigns(); d[name.trim()]=body; saveDesigns(d); refreshDesignList(); document.getElementById("load-design").value=name.trim(); }
+function applyBody(b){ body=b; selName=null; partCounter=Math.max(partCounter,999); indexNodes(); renderStats(); renderTree(); renderEditor(); draw(); }
+function loadDesign(name){ var d=loadDesigns(); if(d[name]) applyBody(d[name]); }
+function importDesign(file){ var r=new FileReader(); r.onload=function(){ try{ applyBody(JSON.parse(r.result)); }catch(e){ alert("Invalid design file."); } }; r.readAsText(file); }
+
+/* ---- presets ---- */
+function applyPreset(p){ if(p.fn){ applyBody(p.fn()); document.getElementById("brief").value=p.label; } else { document.getElementById("brief").value=p.brief; build(); } }
+function renderPresets(){
+  var host=document.getElementById("presets");
+  host.innerHTML='<span style="font-size:.8rem;color:var(--muted);align-self:center;margin-right:.1rem">Presets:</span>'+
+    PRESETS.map(function(p,i){return '<button class="btn ghost preset" data-i="'+i+'" style="font-size:.82rem;padding:.42rem .75rem">'+p.label+'</button>';}).join("");
+  Array.prototype.forEach.call(host.querySelectorAll(".preset"),function(b){ b.addEventListener("click",function(){ applyPreset(PRESETS[+b.dataset.i]); }); });
+}
+
+/* ---- build roadmap ---- */
+var PHASES=[
+  {id:"p1", title:"Phase 1 — Brief-driven body", status:"done",
+   goal:"Type a plain-English brief and assemble a full kinematic body.",
+   steps:[
+     {id:"p1a", label:"Parse brief into body options (head, wheels, fingers, reach, spine)", done:true},
+     {id:"p1b", label:"Assemble a kinematic tree rooted at the base", done:true},
+     {id:"p1c", label:"Segmented spine, arms, and legs or a wheeled base", done:true},
+     {id:"p1d", label:"Fingered hands and toed feet", done:true}
+   ]},
+  {id:"p2", title:"Phase 2 — Subsystem isolation", status:"done",
+   goal:"Show only the subsystem you care about.",
+   steps:[
+     {id:"p2a", label:"\"Show\" dropdown: legs, torso, hands, fingers, feet", done:true},
+     {id:"p2b", label:"Servo overlay (joint markers)", done:true},
+     {id:"p2c", label:"Wiring overlay", done:true}
+   ]},
+  {id:"p3", title:"Phase 3 — Interactive design pane", status:"done",
+   goal:"Click any part and edit it.",
+   steps:[
+     {id:"p3a", label:"Parts tree with click-to-select", done:true},
+     {id:"p3b", label:"Pick parts directly in the 3D view", done:true},
+     {id:"p3c", label:"Length / radius / material editors", done:true}
+   ]},
+  {id:"p4", title:"Phase 4 — Real WebGL 3D", status:"done",
+   goal:"Solid, lit, shaded 3D instead of a wireframe.",
+   steps:[
+     {id:"p4a", label:"From-scratch WebGL renderer (shaders + mat4 pipeline)", done:true},
+     {id:"p4b", label:"Lit solid cylinders and boxes", done:true},
+     {id:"p4c", label:"Ground plane and projected contact shadow", done:true},
+     {id:"p4d", label:"Orbit perspective camera", done:true}
+   ]},
+  {id:"p5", title:"Phase 5 — Edit, save, solve", status:"done",
+   goal:"Add and remove parts, persist designs, reach targets, check balance.",
+   steps:[
+     {id:"p5a", label:"Add / delete parts", done:true},
+     {id:"p5b", label:"Save / load / import designs (localStorage)", done:true},
+     {id:"p5c", label:"CCD inverse kinematics with X / Y / Z targets", done:true},
+     {id:"p5d", label:"Center-of-gravity + support-polygon balance check", done:true}
+   ]},
+  {id:"p6", title:"Phase 6 — Richer construction", status:"done",
+   goal:"Build beyond single leaf parts.",
+   steps:[
+     {id:"p6a", label:"Add / remove whole limbs (+ Arm, + Leg, Remove limb)", done:true},
+     {id:"p6b", label:"Presets gallery: humanoid, wheeled rover, exoskeleton, quadruped, gripper arm", done:true},
+     {id:"p6c", label:"Mirror left/right edits automatically", done:true},
+     {id:"p6d", label:"Per-joint limits + colored joint types (hinge / twist / roll)", done:true}
+   ]},
+  {id:"p7", title:"Phase 7 — Motion & behaviour", status:"next",
+   goal:"Make it move with intent.",
+   steps:[
+     {id:"p7a", label:"Animated grasp: IK-reach a target then close the fingers", done:false},
+     {id:"p7b", label:"Gait editor with adjustable stride and cadence", done:false},
+     {id:"p7c", label:"Keyframe timeline with a playback scrubber", done:false}
+   ]},
+  {id:"p8", title:"Phase 8 — Physics & validation", status:"planned",
+   goal:"Trust the numbers, not just the picture.",
+   steps:[
+     {id:"p8a", label:"Gravity + ground-contact simulation", done:false},
+     {id:"p8b", label:"Torque / servo-load estimate per joint", done:false},
+     {id:"p8c", label:"Reachability and self-collision checks", done:false}
+   ]},
+  {id:"p9", title:"Phase 9 — Handoff to the real world", status:"planned",
+   goal:"Take the design out of the browser.",
+   steps:[
+     {id:"p9a", label:"Export URDF + mesh bundle for ROS / Gazebo", done:false},
+     {id:"p9b", label:"Bill of materials (servos, links, mass, cost)", done:false},
+     {id:"p9c", label:"Wire the agentic design pipeline (orchestrator + sub-agents)", done:false}
+   ]}
+];
+var RKEY="humanoid.roadmap.v2";
+var rmOpen={};
+function loadRoadmap(){ try{return JSON.parse(localStorage.getItem(RKEY)||"{}");}catch(e){return{};} }
+function saveRoadmap(o){ try{localStorage.setItem(RKEY,JSON.stringify(o));}catch(e){} }
+function phaseById(id){ for(var i=0;i<PHASES.length;i++) if(PHASES[i].id===id) return PHASES[i]; return null; }
+function stepDone(ov,s){ return (s.id in ov)?!!ov[s.id]:s.done; }
+function phaseOpen(p){ return (p.id in rmOpen)?rmOpen[p.id]:(p.status!=="planned"); }
+function roadmapProgress(ov){ var d=0,t=0; PHASES.forEach(function(p){ p.steps.forEach(function(s){ t++; if(stepDone(ov,s))d++; }); }); return {d:d,t:t,pct:t?Math.round(d/t*100):0}; }
+function renderRoadmap(){
+  var host=document.getElementById("roadmap"); if(!host) return;
+  var ov=loadRoadmap(), pr=roadmapProgress(ov);
+  var html='<div class="rm-head"><div><h2>Build roadmap</h2>'+
+    '<p class="hint" style="margin:.25rem 0 0">Every phase and next step, tracked. Tick items as you ship them &mdash; progress is saved in your browser.</p></div>'+
+    '<div class="rm-prog"><div class="rm-bar"><i style="width:'+pr.pct+'%"></i></div><span>'+pr.d+' / '+pr.t+' shipped · '+pr.pct+'%</span></div></div>';
+  html+=PHASES.map(function(p){
+    var done=p.steps.filter(function(s){return stepDone(ov,s);}).length, all=p.steps.length, complete=done===all;
+    var pill=complete?'<span class="pill ok">Shipped</span>':(p.status==="next"?'<span class="pill next">Up next</span>':'<span class="pill">Planned</span>');
+    var open=phaseOpen(p);
+    var steps=p.steps.map(function(s){ var sd=stepDone(ov,s);
+      return '<label class="rm-step'+(sd?" done":"")+'"><input type="checkbox" data-s="'+s.id+'"'+(sd?" checked":"")+'><span>'+s.label+'</span></label>'; }).join("");
+    return '<div class="rm-phase'+(open?" open":"")+'">'+
+      '<div class="rm-ph-head" data-p="'+p.id+'"><span class="rm-caret">▸</span>'+
+        '<span class="rm-ph-title">'+p.title+'</span>'+pill+'<span class="rm-count">'+done+' / '+all+'</span></div>'+
+      '<div class="rm-ph-body"><p class="rm-goal">'+p.goal+'</p>'+steps+'</div></div>';
+  }).join("");
+  html+='<div class="rm-actions"><button class="btn ghost" id="rm-expand" style="font-size:.78rem">Expand all</button>'+
+    '<button class="btn ghost" id="rm-reset" style="font-size:.78rem">Reset to shipped state</button></div>';
+  host.innerHTML=html;
+  Array.prototype.forEach.call(host.querySelectorAll(".rm-ph-head"),function(el){ el.addEventListener("click",function(){
+    var p=phaseById(el.dataset.p); rmOpen[el.dataset.p]=!phaseOpen(p); renderRoadmap(); }); });
+  Array.prototype.forEach.call(host.querySelectorAll('input[data-s]'),function(cb){ cb.addEventListener("change",function(){
+    var o=loadRoadmap(); o[cb.dataset.s]=cb.checked; saveRoadmap(o); renderRoadmap(); }); });
+  document.getElementById("rm-expand").addEventListener("click",function(){
+    var anyClosed=PHASES.some(function(p){return !phaseOpen(p);});
+    PHASES.forEach(function(p){ rmOpen[p.id]=anyClosed; }); renderRoadmap(); });
+  document.getElementById("rm-reset").addEventListener("click",function(){
+    if(confirm("Reset all roadmap checkboxes to their shipped defaults?")){ saveRoadmap({}); renderRoadmap(); } });
+}
 
 /* ---- UI ---- */
-function build(){ body=buildBody(document.getElementById("brief").value); renderStats(); draw(); }
+function build(){ body=buildBody(document.getElementById("brief").value); selName=null; indexNodes(); renderStats(); renderTree(); renderEditor(); draw(); }
 function setPlaying(on){
   playing=on; document.getElementById("play").textContent = on? "⏸ Pause":"▶ Play";
   if(on){ t0=performance.now(); loop(); } else if(rafId){ cancelAnimationFrame(rafId); draw(); }
@@ -282,13 +804,28 @@ document.getElementById("build").addEventListener("click",build);
 document.getElementById("brief").addEventListener("keydown",function(e){if(e.key==="Enter")build();});
 document.getElementById("anim").addEventListener("change",function(e){ mode=e.target.value; if(mode!=="none"&&!playing) setPlaying(true); if(mode==="none") setPlaying(false); else draw(); });
 document.getElementById("play").addEventListener("click",function(){ if(mode==="none") mode=document.getElementById("anim").value="walk"; setPlaying(!playing); });
-["pose","spin","zoom"].forEach(function(id){document.getElementById(id).addEventListener("input",draw);});
+document.getElementById("show").addEventListener("change",function(e){ highlight=e.target.value; draw(); });
+document.getElementById("save-design").addEventListener("click",saveDesign);
+document.getElementById("load-design").addEventListener("change",function(e){ if(e.target.value) loadDesign(e.target.value); });
+document.getElementById("import-design").addEventListener("change",function(e){ if(e.target.files[0]) importDesign(e.target.files[0]); e.target.value=""; });
+document.getElementById("add-arm").addEventListener("click",function(){ addLimb("arm"); });
+document.getElementById("add-leg").addEventListener("click",function(){ addLimb("leg"); });
+document.getElementById("del-limb").addEventListener("click",removeLimb);
+document.getElementById("mirror").addEventListener("change",function(e){ mirrorEdits=e.target.checked; renderEditor(); });
+document.getElementById("cog").addEventListener("change",function(e){ showCoG=e.target.checked; draw(); });
+document.getElementById("pose").addEventListener("input",function(){ draw(); renderStats(); });
+["spin","zoom"].forEach(function(id){document.getElementById(id).addEventListener("input",draw);});
 document.getElementById("dl-urdf").addEventListener("click",function(){if(body)download(body.name+".urdf",toUrdf(body),"application/xml");});
 document.getElementById("dl-json").addEventListener("click",function(){if(body)download("body.json",JSON.stringify(body,null,2),"application/json");});
-canvas.addEventListener("pointerdown",function(e){dragging=true;lx=e.clientX;ly=e.clientY;canvas.style.cursor="grabbing";});
-window.addEventListener("pointerup",function(){dragging=false;canvas.style.cursor="grab";});
-window.addEventListener("pointermove",function(e){if(!dragging)return;yaw+=(e.clientX-lx)*0.01;pitch+=(e.clientY-ly)*0.01;lx=e.clientX;ly=e.clientY;if(!playing)draw();});
+var downX=0,downY=0,moved=false;
+canvas.addEventListener("pointerdown",function(e){dragging=true;moved=false;lx=downX=e.clientX;ly=downY=e.clientY;canvas.style.cursor="grabbing";});
+window.addEventListener("pointerup",function(e){ if(dragging&&!moved) pick(e); dragging=false;canvas.style.cursor="grab";});
+window.addEventListener("pointermove",function(e){if(!dragging)return; if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>4)moved=true;
+  yaw+=(e.clientX-lx)*0.01;pitch+=(e.clientY-ly)*0.01;lx=e.clientX;ly=e.clientY;if(!playing)draw();});
 
+renderPresets();
+refreshDesignList();
+renderRoadmap();
 build();
 </script>
 </body>
