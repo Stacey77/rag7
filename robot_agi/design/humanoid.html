@@ -135,6 +135,23 @@ canvas{width:100%;height:600px;background:linear-gradient(#171b24,#10131a);borde
       </div>
       <label style="display:flex;gap:.4rem;align-items:center;font-size:.78rem;color:var(--muted)"><input type="checkbox" id="mirror"> Mirror left/right edits</label>
 
+      <h2>Motion</h2>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.55rem">
+        <button class="btn ghost mini" id="grasp">Grasp</button>
+        <button class="btn ghost mini" id="release">Release</button>
+      </div>
+      <label style="display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:.15rem">Stride <span id="v-stride" style="float:right;color:var(--text);text-transform:none">100%</span></label>
+      <input type="range" id="g-stride" min="0" max="150" value="100" style="width:100%;margin-bottom:.5rem">
+      <label style="display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:.15rem">Cadence <span id="v-cadence" style="float:right;color:var(--text);text-transform:none">0.80 Hz</span></label>
+      <input type="range" id="g-cadence" min="30" max="160" value="80" style="width:100%;margin-bottom:.6rem">
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.35rem">
+        <button class="btn ghost mini" id="kf-cap">+ Keyframe</button>
+        <button class="btn ghost mini" id="kf-play">Play</button>
+        <button class="btn ghost mini" id="kf-clear">Clear</button>
+      </div>
+      <input type="range" id="tl-scrub" min="0" max="1000" value="0" style="width:100%" disabled>
+      <p class="hint" id="tl-count" style="margin:.25rem 0 .2rem">0 keyframes — capture poses, then Play to interpolate</p>
+
       <h2>Parts</h2>
       <p class="hint">Click a part here or in the 3D view to select it, then edit size, material, and joint limits.</p>
       <div class="tree" id="tree"></div>
@@ -306,7 +323,7 @@ var PRESETS=[
 function jointAngle(j,poseNorm,mode,t){
   if(!j) return 0;
   var a=j.rest + j.pose*poseNorm + (j.ik||0);
-  if(mode==="walk") a += j.walk[0]*Math.sin(2*Math.PI*0.8*t + j.walk[1]);
+  if(mode==="walk") a += strideScale*j.walk[0]*Math.sin(2*Math.PI*cadence*t + j.walk[1]);
   if(mode==="wave") a += j.wave[0]*Math.sin(2*Math.PI*1.1*t + j.wave[1]);
   if(j.limit) a=Math.max(j.limit[0],Math.min(j.limit[1],a));
   return a;
@@ -360,6 +377,9 @@ function walkTree(node,fn){ fn(node); node.children.forEach(function(c){walkTree
 
 /* ---- rendering ---- */
 var body=null, yaw=-0.5, pitch=-0.10, dragging=false, lx=0, ly=0, mode="none", playing=false, t0=0, rafId=null, highlight="all", showCoG=true, ikTarget=null, mirrorEdits=false;
+var strideScale=1, cadence=0.8;
+var graspState=null, graspRaf=null;
+var keyframes=[], tlPlaying=false, tlRaf=null, tlT0=0;
 function partOf(name){
   if(!name) return "other";
   if(/_f\d/.test(name)) return "fingers";
@@ -672,7 +692,7 @@ function refreshDesignList(){ var d=loadDesigns(),sel=document.getElementById("l
   sel.innerHTML='<option value="">Load saved…</option>'+Object.keys(d).map(function(k){return '<option>'+k+'</option>';}).join(""); }
 function saveDesign(){ if(!body)return; var name=prompt("Save design as:",body.name||"my-bot"); if(!name||!name.trim())return;
   var d=loadDesigns(); d[name.trim()]=body; saveDesigns(d); refreshDesignList(); document.getElementById("load-design").value=name.trim(); }
-function applyBody(b){ body=b; selName=null; partCounter=Math.max(partCounter,999); indexNodes(); renderStats(); renderTree(); renderEditor(); draw(); }
+function applyBody(b){ stopAllMotion(); keyframes=[]; body=b; selName=null; partCounter=Math.max(partCounter,999); indexNodes(); renderStats(); renderTree(); renderEditor(); renderTimeline(); draw(); }
 function loadDesign(name){ var d=loadDesigns(); if(d[name]) applyBody(d[name]); }
 function importDesign(file){ var r=new FileReader(); r.onload=function(){ try{ applyBody(JSON.parse(r.result)); }catch(e){ alert("Invalid design file."); } }; r.readAsText(file); }
 
@@ -733,14 +753,14 @@ var PHASES=[
      {id:"p6c", label:"Mirror left/right edits automatically", done:true},
      {id:"p6d", label:"Per-joint limits + colored joint types (hinge / twist / roll)", done:true}
    ]},
-  {id:"p7", title:"Phase 7 — Motion & behaviour", status:"next",
+  {id:"p7", title:"Phase 7 — Motion & behaviour", status:"done",
    goal:"Make it move with intent.",
    steps:[
-     {id:"p7a", label:"Animated grasp: IK-reach a target then close the fingers", done:false},
-     {id:"p7b", label:"Gait editor with adjustable stride and cadence", done:false},
-     {id:"p7c", label:"Keyframe timeline with a playback scrubber", done:false}
+     {id:"p7a", label:"Animated grasp: IK-reach a target then close the fingers", done:true},
+     {id:"p7b", label:"Gait editor with adjustable stride and cadence", done:true},
+     {id:"p7c", label:"Keyframe timeline with a playback scrubber", done:true}
    ]},
-  {id:"p8", title:"Phase 8 — Physics & validation", status:"planned",
+  {id:"p8", title:"Phase 8 — Physics & validation", status:"next",
    goal:"Trust the numbers, not just the picture.",
    steps:[
      {id:"p8a", label:"Gravity + ground-contact simulation", done:false},
@@ -794,11 +814,116 @@ function renderRoadmap(){
     if(confirm("Reset all roadmap checkboxes to their shipped defaults?")){ saveRoadmap({}); renderRoadmap(); } });
 }
 
+/* ---- Phase 7: motion & behaviour ---- */
+function stopAllMotion(){
+  if(rafId){ cancelAnimationFrame(rafId); rafId=null; }
+  if(graspRaf){ cancelAnimationFrame(graspRaf); graspRaf=null; }
+  if(tlRaf){ cancelAnimationFrame(tlRaf); tlRaf=null; }
+  playing=false; tlPlaying=false; graspState=null;
+  var pb=document.getElementById("play"); if(pb) pb.textContent="▶ Play";
+}
+/* --- grasp: IK-reach a target, then curl the fingers --- */
+function fingerJointsFor(end){
+  var side = /arm_r/.test(end) ? "arm_r" : (/arm_l/.test(end) ? "arm_l" : null), out=[];
+  walkTree(body.root,function(nd){ if(nd.joint && /_f\d/.test(nd.name) && (!side || nd.name.indexOf(side)>=0)) out.push(nd); });
+  return out;
+}
+function pickHand(){
+  if(selName && nodeIndex[selName] && /hand|palm/.test(selName)) return selName;
+  var found=null;
+  walkTree(body.root,function(nd){ if(!found && nd.link && /palm/.test(nd.name)) found=nd.name; });
+  if(!found) walkTree(body.root,function(nd){ if(!found && nd.link && /hand/.test(nd.name)) found=nd.name; });
+  return found;
+}
+function startGrasp(){
+  if(!body) return;
+  var end=pickHand();
+  if(!end){ alert("No hand to grasp with — build a body with fingered hands, or use + Arm."); return; }
+  stopAllMotion();
+  var F=fkFrames((+document.getElementById("pose").value)/100,"none",0);
+  var startTip=(F[end]&&F[end].tip)?F[end].tip.slice():[0,0,1];
+  var tgt=[startTip[0]*0.45, startTip[1]+0.34, startTip[2]-0.05];
+  graspState={end:end,fingers:fingerJointsFor(end),start:startTip,target:tgt,t0:performance.now()};
+  mode="none"; document.getElementById("anim").value="none";
+  loopGrasp();
+}
+function loopGrasp(){
+  if(!graspState) return;
+  var el=(performance.now()-graspState.t0)/1000, reachDur=1.3, closeDur=0.9;
+  if(el<reachDur){
+    var u=el/reachDur, e=u*u*(3-2*u);
+    var cur=[graspState.start[0]+(graspState.target[0]-graspState.start[0])*e,
+             graspState.start[1]+(graspState.target[1]-graspState.start[1])*e,
+             graspState.start[2]+(graspState.target[2]-graspState.start[2])*e];
+    ikTarget=cur; ikSolve(graspState.end,cur);
+  } else if(el<reachDur+closeDur){
+    var u=(el-reachDur)/closeDur, e=u*u*(3-2*u);
+    graspState.fingers.forEach(function(nd){ nd.joint.ik=e*1.05; });
+    draw();
+  } else {
+    graspState.fingers.forEach(function(nd){ nd.joint.ik=1.05; });
+    ikTarget=graspState.target; draw(); renderStats(); graspRaf=null; graspState=null; return;
+  }
+  renderStats();
+  graspRaf=requestAnimationFrame(loopGrasp);
+}
+function releaseGrasp(){
+  stopAllMotion();
+  walkTree(body.root,function(nd){ if(nd.joint && /_f\d/.test(nd.name)) nd.joint.ik=0; });
+  ikTarget=null; draw(); renderStats();
+}
+/* --- gait editor --- */
+function setGait(){
+  strideScale=(+document.getElementById("g-stride").value)/100;
+  cadence=(+document.getElementById("g-cadence").value)/100;
+  document.getElementById("v-stride").textContent=Math.round(strideScale*100)+"%";
+  document.getElementById("v-cadence").textContent=cadence.toFixed(2)+" Hz";
+  if(!playing) draw();
+}
+/* --- keyframe timeline --- */
+function captureKeyframe(){
+  if(!body) return;
+  var k={pose:(+document.getElementById("pose").value)/100, ik:{}};
+  walkTree(body.root,function(nd){ if(nd.joint) k.ik[nd.name]=nd.joint.ik||0; });
+  keyframes.push(k); renderTimeline();
+}
+function clearKeyframes(){ keyframes=[]; tlPlaying=false; if(tlRaf){cancelAnimationFrame(tlRaf);tlRaf=null;} var sc=document.getElementById("tl-scrub"); if(sc) sc.value=0; renderTimeline(); }
+function applyTimelineFrac(frac){
+  var nk=keyframes.length; if(nk===0) return;
+  var a,b,e;
+  if(nk===1){ a=b=keyframes[0]; e=0; }
+  else { var pos=frac*(nk-1), i=Math.floor(pos), u=pos-i; if(i>=nk-1){i=nk-2;u=1;} a=keyframes[i]; b=keyframes[i+1]; e=u*u*(3-2*u); }
+  var poseV=a.pose+(b.pose-a.pose)*e;
+  document.getElementById("pose").value=Math.round(poseV*100);
+  walkTree(body.root,function(nd){ if(nd.joint){ var av=a.ik[nd.name]||0, bv=b.ik[nd.name]||0; nd.joint.ik=av+(bv-av)*e; } });
+  draw(); renderStats();
+}
+function timelinePlay(){
+  if(keyframes.length===0) return;
+  if(keyframes.length===1){ applyTimelineFrac(0); return; }
+  stopAllMotion();
+  tlPlaying=true; tlT0=performance.now(); tlLoop();
+}
+function tlLoop(){
+  if(!tlPlaying) return;
+  var segDur=1.1, total=(keyframes.length-1)*segDur;
+  var el=(performance.now()-tlT0)/1000, frac=total>0?Math.min(1,el/total):1;
+  applyTimelineFrac(frac);
+  var sc=document.getElementById("tl-scrub"); if(sc) sc.value=Math.round(frac*1000);
+  if(frac>=1){ tlPlaying=false; tlRaf=null; return; }
+  tlRaf=requestAnimationFrame(tlLoop);
+}
+function renderTimeline(){
+  var c=document.getElementById("tl-count");
+  if(c) c.textContent=keyframes.length+" keyframe"+(keyframes.length===1?"":"s")+(keyframes.length?"":" — capture poses, then Play to interpolate");
+  var sc=document.getElementById("tl-scrub"); if(sc) sc.disabled=keyframes.length<1;
+}
+
 /* ---- UI ---- */
-function build(){ body=buildBody(document.getElementById("brief").value); selName=null; indexNodes(); renderStats(); renderTree(); renderEditor(); draw(); }
+function build(){ stopAllMotion(); keyframes=[]; body=buildBody(document.getElementById("brief").value); selName=null; indexNodes(); renderStats(); renderTree(); renderEditor(); renderTimeline(); draw(); }
 function setPlaying(on){
   playing=on; document.getElementById("play").textContent = on? "⏸ Pause":"▶ Play";
-  if(on){ t0=performance.now(); loop(); } else if(rafId){ cancelAnimationFrame(rafId); draw(); }
+  if(on){ if(graspRaf){cancelAnimationFrame(graspRaf);graspRaf=null;graspState=null;} if(tlRaf){cancelAnimationFrame(tlRaf);tlRaf=null;tlPlaying=false;} t0=performance.now(); loop(); } else if(rafId){ cancelAnimationFrame(rafId); draw(); }
 }
 document.getElementById("build").addEventListener("click",build);
 document.getElementById("brief").addEventListener("keydown",function(e){if(e.key==="Enter")build();});
@@ -812,6 +937,14 @@ document.getElementById("add-arm").addEventListener("click",function(){ addLimb(
 document.getElementById("add-leg").addEventListener("click",function(){ addLimb("leg"); });
 document.getElementById("del-limb").addEventListener("click",removeLimb);
 document.getElementById("mirror").addEventListener("change",function(e){ mirrorEdits=e.target.checked; renderEditor(); });
+document.getElementById("grasp").addEventListener("click",startGrasp);
+document.getElementById("release").addEventListener("click",releaseGrasp);
+document.getElementById("g-stride").addEventListener("input",setGait);
+document.getElementById("g-cadence").addEventListener("input",setGait);
+document.getElementById("kf-cap").addEventListener("click",captureKeyframe);
+document.getElementById("kf-play").addEventListener("click",timelinePlay);
+document.getElementById("kf-clear").addEventListener("click",clearKeyframes);
+document.getElementById("tl-scrub").addEventListener("input",function(e){ tlPlaying=false; if(tlRaf){cancelAnimationFrame(tlRaf);tlRaf=null;} applyTimelineFrac((+e.target.value)/1000); });
 document.getElementById("cog").addEventListener("change",function(e){ showCoG=e.target.checked; draw(); });
 document.getElementById("pose").addEventListener("input",function(){ draw(); renderStats(); });
 ["spin","zoom"].forEach(function(id){document.getElementById(id).addEventListener("input",draw);});
@@ -826,6 +959,7 @@ window.addEventListener("pointermove",function(e){if(!dragging)return; if(Math.a
 renderPresets();
 refreshDesignList();
 renderRoadmap();
+renderTimeline();
 build();
 </script>
 </body>
