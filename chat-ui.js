@@ -117,6 +117,11 @@ function hideTyping() {
   if (el) el.remove();
 }
 
+/** Lets voice.js speak the reply aloud. */
+function announceReply(text) {
+  document.dispatchEvent(new CustomEvent('chat:reply', { detail: { text } }));
+}
+
 // ─── Send Message ─────────────────────────────────────────────────────────────
 
 async function sendMessage(message) {
@@ -130,6 +135,7 @@ async function sendMessage(message) {
     const reply = localFallback(message);
     chatHistory.push({ role: 'assistant', content: reply });
     appendMessage('assistant', reply);
+    announceReply(reply);
     return;
   }
 
@@ -152,11 +158,13 @@ async function sendMessage(message) {
     const reply = data.reply || 'Sorry, I received an empty response.';
     chatHistory.push({ role: 'assistant', content: reply });
     appendMessage('assistant', reply);
+    announceReply(reply);
   } catch (err) {
     hideTyping();
     const fallbackReply = localFallback(message);
     chatHistory.push({ role: 'assistant', content: fallbackReply });
     appendMessage('assistant', fallbackReply);
+    announceReply(fallbackReply);
     console.warn('Chat endpoint error, using local fallback:', err.message);
   }
 }
@@ -179,6 +187,7 @@ function closeChat() {
   panel.setAttribute('aria-hidden', 'true');
   fab.setAttribute('aria-expanded', 'false');
   fab.focus();
+  document.dispatchEvent(new CustomEvent('chat:closed'));
 }
 
 document.getElementById('ai-fab').addEventListener('click', () => {
@@ -202,20 +211,43 @@ document.addEventListener('keydown', e => {
 
 // ─── Form Submit ──────────────────────────────────────────────────────────────
 
-document.getElementById('chat-form').addEventListener('submit', async e => {
-  e.preventDefault();
+let busy = false;
+
+/** Shared by typed messages and voice transcripts. */
+async function submitMessage(message) {
+  message = String(message || '').trim().slice(0, 500);
+  if (!message || busy) return;
+
   const input = document.getElementById('chat-input');
-  const message = input.value.trim();
-  if (!message) return;
-
+  const send = document.querySelector('.chat-send');
   input.value = '';
-  input.disabled = true;
-  document.querySelector('.chat-send').disabled = true;
-
   appendMessage('user', message);
+
+  // While a Gemini Live voice session is running, typed text goes to it.
+  if (window.NovaVoice && window.NovaVoice.handleTypedMessage(message)) return;
+
+  busy = true;
+  input.disabled = true;
+  send.disabled = true;
+
   await sendMessage(message);
 
+  busy = false;
   input.disabled = false;
-  document.querySelector('.chat-send').disabled = false;
+  send.disabled = false;
   input.focus();
+}
+
+document.getElementById('chat-form').addEventListener('submit', e => {
+  e.preventDefault();
+  submitMessage(document.getElementById('chat-input').value);
 });
+
+window.ChatUI = {
+  submit: submitMessage,
+  appendMessage(role, text) {
+    if (role !== 'user' && role !== 'assistant') return;
+    chatHistory.push({ role, content: text });
+    appendMessage(role, text);
+  },
+};

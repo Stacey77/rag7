@@ -6,6 +6,9 @@
   <meta name="description" content="Professional business card for Stacey Williams, Certified Service Technician at Mercedes-Benz of Collierville" />
   <meta name="theme-color" content="#C0C0C0" />
   <title>Stacey Williams – Digital Business Card</title>
+  <!-- Optional voice token endpoints (see README → Voice). Leave empty to use keys entered in voice settings. -->
+  <meta name="gemini-live-token-endpoint" content="" />
+  <meta name="azure-speech-token-endpoint" content="" />
   <link rel="manifest" href="/rag7/manifest.json" />
   <link rel="stylesheet" href="/rag7/style.css" />
 </head>
@@ -203,12 +206,60 @@
         </svg>
         Ask Stacey's Assistant
       </h2>
+      <div class="chat-header-actions">
+      <button id="voice-speak-toggle" class="icon-btn" type="button" aria-pressed="true" aria-label="Mute spoken replies" title="Spoken replies on">
+        <svg class="icon-speaker-on" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg class="icon-speaker-off" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+      <button id="voice-settings-btn" class="icon-btn" type="button" aria-label="Voice settings" aria-expanded="false" aria-controls="voice-settings" title="Voice settings">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
       <button id="chat-close" class="icon-btn" aria-label="Close chat panel">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
       </button>
+      </div>
     </div>
+
+    <!-- Voice settings -->
+    <div id="voice-settings" class="voice-settings" hidden>
+      <label class="voice-field">
+        <span>Voice engine</span>
+        <select id="voice-engine">
+          <option value="natural">Natural browser voices (free)</option>
+          <option value="azure">Microsoft neural voices (Azure)</option>
+          <option value="opensource">Open source – Kokoro + Whisper (free)</option>
+          <option value="gemini">Google Gemini Live (real-time two-way)</option>
+        </select>
+      </label>
+      <p class="voice-hint" data-engine="natural">Uses the most human-sounding voices your browser has. In Microsoft Edge that includes Microsoft's free neural “Online (Natural)” voices. ★ marks the best.</p>
+      <p class="voice-hint" data-engine="opensource">Runs fully in your browser, no key. First use downloads the models (about 90 MB voice + 75 MB listening), then they're cached.</p>
+      <p class="voice-hint" data-engine="gemini">Tap the mic to start a live conversation. Talk naturally and interrupt any time. Tap again to end.</p>
+      <label class="voice-field">
+        <span>Voice</span>
+        <select id="voice-voice"></select>
+      </label>
+      <div class="voice-group" data-engine="azure">
+        <label class="voice-field"><span>Azure region</span><input id="voice-azure-region" type="text" placeholder="e.g. eastus" autocomplete="off" spellcheck="false"></label>
+        <label class="voice-field"><span>Azure Speech key</span><input id="voice-azure-key" type="password" autocomplete="off" spellcheck="false"></label>
+        <button id="voice-azure-load" class="voice-btn" type="button">Load all Microsoft voices</button>
+      </div>
+      <div class="voice-group" data-engine="gemini">
+        <label class="voice-field"><span>Gemini API key</span><input id="voice-gemini-key" type="password" autocomplete="off" spellcheck="false"></label>
+        <label class="voice-field"><span>Live model</span><input id="voice-gemini-model" type="text" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <p class="voice-hint" data-engine="azure gemini">Keys are saved only in this browser. Leave blank if the site has a token endpoint set up.</p>
+      <label class="voice-check" id="voice-hands-free-row"><input id="voice-hands-free" type="checkbox"> Hands-free: listen again after each reply</label>
+      <button id="voice-test" class="voice-btn" type="button">Test voice</button>
+    </div>
+
     <div class="chat-messages" id="chat-messages" aria-live="polite" aria-atomic="false" role="log">
       <div class="chat-message assistant">
         <div class="chat-bubble">
@@ -226,17 +277,24 @@
         autocomplete="off"
         maxlength="500"
       />
+      <button type="button" id="chat-mic" class="chat-mic" aria-pressed="false" aria-label="Talk to the assistant" title="Talk">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/>
+        </svg>
+      </button>
       <button type="submit" class="chat-send" aria-label="Send message">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
         </svg>
       </button>
     </form>
+    <p id="voice-status" class="voice-status" role="status" aria-live="polite" hidden></p>
   </div>
 
   <!-- Scripts -->
   <script src="/rag7/vcard.js"></script>
   <script src="/rag7/chat-ui.js"></script>
+  <script src="/rag7/voice.js"></script>
   <script src="/rag7/app.js"></script>
 </body>
 </html>

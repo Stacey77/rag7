@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stacey-card-v2';
+const CACHE_NAME = 'stacey-card-v3';
 const urlsToCache = [
   '/rag7/',
   '/rag7/index.html',
@@ -6,6 +6,7 @@ const urlsToCache = [
   '/rag7/app.js',
   '/rag7/vcard.js',
   '/rag7/chat-ui.js',
+  '/rag7/voice.js',
   '/rag7/manifest.json'
 ];
 

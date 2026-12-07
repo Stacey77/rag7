@@ -369,12 +369,42 @@ netlify dev               # starts the function on http://localhost:8888
 
 ---
 
+## Voice: talk to the assistant (optional)
+
+The chat panel has a **mic button** (talk), a **speaker toggle** (spoken replies on/off) and a **⚙ voice settings** panel with four engines:
+
+| Engine | Cost / setup | Speaking | Listening |
+|---|---|---|---|
+| **Natural browser voices** (default) | Free, nothing to set up | Best human-sounding voice the browser has: Microsoft *Online (Natural)* neural voices in Edge, Google voices in Chrome, Siri/Premium on Apple. Robotic voices are ranked last. | Browser speech recognition (falls back to Whisper where unsupported, e.g. Firefox) |
+| **Microsoft neural voices** (Azure) | Azure Speech key | Azure neural voices: Ava, Andrew, Emma, Brian, Jenny, Aria… ("Load all Microsoft voices" lists every English neural voice) | Azure speech-to-text |
+| **Open source** (Kokoro + Whisper) | Free, no key, runs in the browser | [Kokoro-82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (Apache-2.0) | [Whisper](https://huggingface.co/Xenova/whisper-base.en) (MIT) |
+| **Google Gemini Live** | Gemini API key | Real-time, bidirectional audio conversation: talk naturally and interrupt mid-sentence. Transcripts appear in the chat. | Same live stream |
+
+**Hands-free** mode (in settings) listens again automatically after each spoken reply.
+
+Keys typed into the settings panel are stored only in that browser. For a public site, deploy the token functions so visitors never need a key and your real keys stay server-side:
+
+1. In Netlify **Environment variables**, add `GEMINI_API_KEY` (optional `GEMINI_LIVE_MODEL`, default `gemini-4-live`) and/or `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`.
+2. Set the endpoints in the `<head>` of `index.html`:
+   ```html
+   <meta name="gemini-live-token-endpoint" content="https://<your-site>.netlify.app/.netlify/functions/gemini-live-token">
+   <meta name="azure-speech-token-endpoint" content="https://<your-site>.netlify.app/.netlify/functions/azure-speech-token">
+   ```
+
+`gemini-live-token` hands out single-use [ephemeral tokens](https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens) (30-minute expiry); `azure-speech-token` hands out 10-minute Azure tokens.
+
+---
+
 ## Environment variables reference
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `OPENAI_API_KEY` | ✅ (server only) | – | OpenAI secret key |
 | `OPENAI_MODEL` | ❌ | `gpt-4o-mini` | OpenAI chat model |
+| `GEMINI_API_KEY` | ❌ (server only) | – | Enables Gemini Live voice tokens |
+| `GEMINI_LIVE_MODEL` | ❌ | `gemini-4-live` | Gemini Live model |
+| `AZURE_SPEECH_KEY` | ❌ (server only) | – | Enables Microsoft neural voice tokens |
+| `AZURE_SPEECH_REGION` | with key | – | Azure Speech region, e.g. `eastus` |
 
 See `.env.example` for a template.
 
@@ -393,6 +423,7 @@ rag7/
 ├── app.js              # Core interactivity (clipboard, share, theme, install)
 ├── vcard.js            # vCard download helper
 ├── chat-ui.js          # AI assistant chat panel
+├── voice.js            # Two-way voice (browser, Microsoft, open-source, Gemini Live)
 ├── sw.js               # Service worker (cache + offline fallback)
 ├── manifest.json       # PWA manifest
 ├── .env.example        # Server env-var template
@@ -402,7 +433,9 @@ rag7/
 └── server/
     └── netlify/
         └── functions/
-            └── chat.js # Serverless AI proxy (Netlify)
+            ├── chat.js               # Serverless AI proxy (Netlify)
+            ├── gemini-live-token.js  # Gemini Live ephemeral tokens
+            └── azure-speech-token.js # Azure Speech tokens
 ```
 
 ### 2 · Advanced Python robotics / AGI package (`robot_agi/`)
