@@ -166,6 +166,23 @@ canvas{width:100%;height:600px;background:linear-gradient(#171b24,#10131a);borde
       <input type="range" id="g-rating" min="10" max="200" value="60" style="width:100%;margin-bottom:.5rem">
       <div id="val-out" style="font-size:.8rem;margin-bottom:.2rem"></div>
 
+      <h2>Voice</h2>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.45rem">
+        <button class="btn ghost mini" id="mic">🎤 Listen</button>
+        <label class="btn ghost mini" style="margin:0;display:flex;align-items:center;gap:.3rem;justify-content:center"><input type="checkbox" id="speak-on" checked style="margin:0"> 🔊 Speak</label>
+      </div>
+      <div style="display:flex;gap:.4rem;margin-bottom:.45rem">
+        <input id="voice-text" type="text" placeholder="type a command…" style="flex:1;min-width:0;padding:.4rem;border:1px solid var(--border);border-radius:7px;background:var(--panel2);color:var(--text);font:inherit">
+        <button class="btn ghost mini" id="voice-send" style="flex:0 0 auto">Send</button>
+      </div>
+      <details style="margin-bottom:.4rem">
+        <summary style="font-size:.74rem;color:var(--muted);cursor:pointer">Gemini voice (optional)</summary>
+        <label style="display:flex;gap:.4rem;align-items:center;font-size:.76rem;color:var(--muted);margin:.4rem 0"><input type="checkbox" id="gem-on"> Use Gemini for free-form speech</label>
+        <input id="gem-key" type="password" placeholder="Google AI Studio API key" style="width:100%;padding:.4rem;border:1px solid var(--border);border-radius:7px;background:var(--panel2);color:var(--text);font:inherit">
+        <p class="hint" style="margin:.3rem 0 0">Key stays in your browser. Gemini needs network access — works when you open the file directly; the hosted preview may block the request.</p>
+      </details>
+      <p class="hint" id="voice-status" style="margin:.2rem 0 .2rem">Try: &ldquo;build a quadruped&rdquo;, &ldquo;walk&rdquo;, &ldquo;grasp&rdquo;, &ldquo;show torque&rdquo;, &ldquo;validate&rdquo;.</p>
+
       <h2>Parts</h2>
       <p class="hint">Click a part here or in the 3D view to select it, then edit size, material, and joint limits.</p>
       <div class="tree" id="tree"></div>
@@ -789,6 +806,13 @@ var PHASES=[
      {id:"p9a", label:"Export URDF + mesh bundle for ROS / Gazebo", done:false},
      {id:"p9b", label:"Bill of materials (servos, links, mass, cost)", done:false},
      {id:"p9c", label:"Wire the agentic design pipeline (orchestrator + sub-agents)", done:false}
+   ]},
+  {id:"p10", title:"Phase 10 — Voice control", status:"done",
+   goal:"Talk to the studio and have it talk back.",
+   steps:[
+     {id:"p10a", label:"Google bidirectional voice — Web Speech recognition in, speech synthesis out", done:true},
+     {id:"p10b", label:"Spoken or typed commands drive the builder (build, walk, grasp, show, validate…)", done:true},
+     {id:"p10c", label:"Gemini voice — free-form natural-language speech via the Gemini API (your key)", done:true}
    ]}
 ];
 var RKEY="humanoid.roadmap.v2";
@@ -1050,6 +1074,99 @@ function validate(){
     '<div class="vrow" style="display:block"><span>Reach envelopes</span><div style="color:var(--text);font-size:.75rem;margin-top:.1rem">'+(reachList.join(" · ")||"—")+'</div></div>';
 }
 
+/* ---- Voice: Google bidirectional (Web Speech) + optional Gemini ---- */
+var voiceState={listening:false, speak:true, gemini:false, key:""}, recog=null;
+function setVoiceStatus(t){ var el=document.getElementById("voice-status"); if(el) el.textContent=t; }
+function setShow(v){ var s=document.getElementById("show"); if(s) s.value=v; highlight=v; draw(); }
+function speak(t){
+  if(!voiceState.speak || !t) return;
+  if(!("speechSynthesis" in window)) return;
+  try{ window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(t); u.rate=1.03; u.pitch=1.0; u.lang="en-US";
+    var vs=window.speechSynthesis.getVoices()||[]; var g=vs.filter(function(v){return /google/i.test(v.name);})[0]; if(g) u.voice=g;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+/* map a phrase to a studio action; returns a spoken confirmation, or null if unrecognised */
+function voiceDo(raw){
+  if(!raw) return null;
+  var t=raw.toLowerCase().trim();
+  function has(){ for(var i=0;i<arguments.length;i++) if(t.indexOf(arguments[i])>=0) return true; return false; }
+  if(has("quadruped","four leg","four-leg","dog")){ applyPreset(PRESETS[3]); return "Building a quadruped."; }
+  if(has("gripper","arm bot","robot arm","robotic arm")){ applyPreset(PRESETS[4]); return "Building a gripper arm."; }
+  if(has("rover","wheel","mobile base")){ applyPreset(PRESETS[1]); return "Building a wheeled rover."; }
+  if(has("exo","exoskeleton","heavy")){ applyPreset(PRESETS[2]); return "Building an exoskeleton."; }
+  if(has("humanoid","human","person")){ applyPreset(PRESETS[0]); return "Building a humanoid."; }
+  if(has("build","make","create","assemble")){ document.getElementById("brief").value=raw; build(); return "Building from your description."; }
+  if(has("walk")){ document.getElementById("anim").value="walk"; mode="walk"; setPlaying(true); return "Walking."; }
+  if(has("wave")){ document.getElementById("anim").value="wave"; mode="wave"; setPlaying(true); return "Waving."; }
+  if(has("stop","halt","freeze","pause")){ stopAllMotion(); draw(); return "Stopped."; }
+  if(has("grasp","grab","close the hand","close hand")){ startGrasp(); return "Grasping."; }
+  if(has("release","open the hand","open hand","let go")){ releaseGrasp(); return "Released."; }
+  if(has("drop","fall","gravity")){ startDrop(); return "Running the drop test."; }
+  if(has("validate","analyse","analyze","check it","run checks")){ validate();
+    var cg=computeCoG(), tq=jointTorques(), peak=0; Object.keys(tq).forEach(function(k){ if(tq[k]>peak)peak=tq[k]; });
+    var col=selfCollisions().length;
+    return "Validation complete. "+(cg&&cg.balanced?"Balanced":"Unbalanced")+". Peak torque "+peak.toFixed(0)+" newton metres. "+col+" self collision"+(col===1?"":"s")+"."; }
+  if(has("torque")){ setShow("torque"); return "Showing joint torque."; }
+  if(has("collision","collide")){ setShow("collide"); return "Showing collisions."; }
+  if(has("servo")){ setShow("servos"); return "Showing servos."; }
+  if(has("wiring","wire")){ setShow("wiring"); return "Showing wiring."; }
+  if(has("legs")){ setShow("legs"); return "Showing legs."; }
+  if(has("torso")){ setShow("torso"); return "Showing the torso."; }
+  if(has("hands")){ setShow("hands"); return "Showing hands."; }
+  if(has("fingers")){ setShow("fingers"); return "Showing fingers."; }
+  if(has("feet","toes")){ setShow("feet"); return "Showing feet and toes."; }
+  if(has("whole","everything","show all","entire")){ setShow("all"); return "Showing the whole body."; }
+  if(has("add an arm","add arm","another arm")){ addLimb("arm"); return "Added an arm."; }
+  if(has("add a leg","add leg","another leg")){ addLimb("leg"); return "Added a leg."; }
+  if(has("keyframe","capture pose")){ captureKeyframe(); return "Keyframe captured."; }
+  if(has("play timeline","play motion","play the timeline")){ timelinePlay(); return "Playing the timeline."; }
+  if(has("urdf")){ if(body)download(body.name+".urdf",toUrdf(body),"application/xml"); return "Downloading the URDF."; }
+  if(has("status","how many","stats","describe","what is this")){ var s=bodyStats(body);
+    return (body.name||"The robot")+" has "+s.parts+" parts, "+s.dof+" degrees of freedom, weighs "+s.mass.toFixed(0)+" kilograms, and stands "+s.height.toFixed(2)+" metres tall."; }
+  return null;
+}
+function askGemini(text){
+  if(!voiceState.key){ speak("Set a Gemini API key first."); setVoiceStatus("No Gemini key set."); return; }
+  setVoiceStatus("Gemini is thinking…");
+  var sys="You control a browser humanoid-robot studio. Always reply in strict JSON only: "+
+    '{"say":"one short spoken sentence","action":"<one command or empty>"}. '+
+    "Valid actions: build quadruped, build gripper arm, build rover, build exoskeleton, build humanoid, walk, wave, stop, grasp, release, drop test, validate, show torque, show collisions, show servos, add arm, add leg, status. "+
+    "If the user is just chatting, fill say and leave action empty.";
+  fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(voiceState.key),{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ system_instruction:{parts:[{text:sys}]}, contents:[{role:"user",parts:[{text:text}]}], generationConfig:{temperature:0.3, responseMimeType:"application/json"} })
+  }).then(function(r){ return r.json(); }).then(function(j){
+    if(j.error){ throw new Error(j.error.message||"API error"); }
+    var parts=(((j.candidates||[])[0]||{}).content||{}).parts||[]; var txt=parts[0]?parts[0].text:"";
+    var obj; try{ obj=JSON.parse(txt); }catch(e){ obj={say:txt||"Sorry, I could not parse that."}; }
+    if(obj.action){ voiceDo(obj.action); }
+    speak(obj.say||"Done."); setVoiceStatus("Gemini: "+(obj.say||"(no reply)"));
+  }).catch(function(e){ speak("Gemini request failed."); setVoiceStatus("Gemini error: "+e.message+" — needs network access and a valid key (the hosted preview may block it)."); });
+}
+function handleUtterance(text){
+  if(!text) return;
+  setVoiceStatus("Heard: “"+text+"”");
+  var say=voiceDo(text);
+  if(say!==null){ speak(say); }
+  else if(voiceState.gemini && voiceState.key){ askGemini(text); }
+  else { speak("I did not catch a command. Try: build a quadruped, walk, grasp, or validate."); setVoiceStatus("Unrecognised: “"+text+"” — enable Gemini for free-form speech."); }
+}
+function voiceSupported(){ return ("webkitSpeechRecognition" in window)||("SpeechRecognition" in window); }
+function startListen(){
+  if(!voiceSupported()){ setVoiceStatus("Speech recognition is not available here. Open the file directly in Chrome for the mic; typed commands and spoken replies still work."); return; }
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recog=new SR(); recog.lang="en-US"; recog.continuous=true; recog.interimResults=false;
+  recog.onresult=function(e){ var r=e.results[e.results.length-1]; if(r.isFinal) handleUtterance(r[0].transcript); };
+  recog.onerror=function(e){ setVoiceStatus("Microphone error: "+e.error+(e.error==="not-allowed"?" — allow mic access (blocked in the sandboxed preview; open the file directly).":"")); stopListen(); };
+  recog.onend=function(){ if(voiceState.listening){ try{ recog.start(); }catch(e){} } };
+  try{ recog.start(); voiceState.listening=true; var m=document.getElementById("mic"); if(m) m.textContent="🎤 Stop"; setVoiceStatus("Listening — say a command."); }
+  catch(e){ setVoiceStatus("Could not start the mic: "+e.message); }
+}
+function stopListen(){ voiceState.listening=false; if(recog){ try{ recog.stop(); }catch(e){} } var m=document.getElementById("mic"); if(m) m.textContent="🎤 Listen"; }
+function toggleListen(){ if(voiceState.listening) stopListen(); else startListen(); }
+
 /* ---- UI ---- */
 function build(){ stopAllMotion(); keyframes=[]; body=buildBody(document.getElementById("brief").value); selName=null; indexNodes(); renderStats(); renderTree(); renderEditor(); renderTimeline(); draw(); }
 function setPlaying(on){
@@ -1079,6 +1196,13 @@ document.getElementById("tl-scrub").addEventListener("input",function(e){ tlPlay
 document.getElementById("drop").addEventListener("click",startDrop);
 document.getElementById("validate").addEventListener("click",validate);
 document.getElementById("g-rating").addEventListener("input",function(e){ servoRating=+e.target.value; document.getElementById("v-rating").textContent=servoRating+" N·m"; if(highlight==="torque")draw(); });
+document.getElementById("mic").addEventListener("click",toggleListen);
+document.getElementById("speak-on").addEventListener("change",function(e){ voiceState.speak=e.target.checked; if(!voiceState.speak&&"speechSynthesis" in window) window.speechSynthesis.cancel(); });
+document.getElementById("voice-send").addEventListener("click",function(){ var i=document.getElementById("voice-text"); if(i.value.trim()){ handleUtterance(i.value.trim()); i.value=""; } });
+document.getElementById("voice-text").addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.value.trim()){ handleUtterance(e.target.value.trim()); e.target.value=""; } });
+document.getElementById("gem-on").addEventListener("change",function(e){ voiceState.gemini=e.target.checked; });
+document.getElementById("gem-key").addEventListener("input",function(e){ voiceState.key=e.target.value.trim(); try{ localStorage.setItem("humanoid.gemkey", voiceState.key); }catch(err){} });
+(function(){ try{ var k=localStorage.getItem("humanoid.gemkey"); if(k){ document.getElementById("gem-key").value=k; voiceState.key=k; } }catch(e){} })();
 document.getElementById("cog").addEventListener("change",function(e){ showCoG=e.target.checked; draw(); });
 document.getElementById("pose").addEventListener("input",function(){ draw(); renderStats(); });
 ["spin","zoom"].forEach(function(id){document.getElementById(id).addEventListener("input",draw);});
