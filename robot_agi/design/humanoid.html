@@ -560,10 +560,15 @@ function computeCoG(){
   segs.forEach(function(s){ var L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1],s.b[2]-s.a[2]);
     var mw=cylMass(s.rad,L,s.mat), mid=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2,(s.a[2]+s.b[2])/2];
     m+=mw; cx+=mid[0]*mw; cy+=mid[1]*mw; cz+=mid[2]*mw;
-    if(partOf(s.name)==="feet"){ feet.push([s.a[0],s.a[1]]); feet.push([s.b[0],s.b[1]]); } });
+    if(partOf(s.name)==="feet"){ feet.push([s.a[0],s.a[1],s.a[2]]); feet.push([s.b[0],s.b[1],s.b[2]]); } });
   if(m<=0) return null;
   var cog=[cx/m,cy/m,cz/m], balanced=true, poly=null;
-  if(feet.length){ var xs=feet.map(function(p){return p[0];}),ys=feet.map(function(p){return p[1];}),pad=0.06;
+  if(feet.length){
+    // only feet actually in ground contact define the support polygon (a raised/short leg shouldn't count)
+    var minZ=Math.min.apply(0,feet.map(function(p){return p[2];})), tol=0.04;
+    var grounded=feet.filter(function(p){return p[2]<=minZ+tol;});
+    if(!grounded.length) grounded=feet;
+    var xs=grounded.map(function(p){return p[0];}),ys=grounded.map(function(p){return p[1];}),pad=0.06;
     var xmin=Math.min.apply(0,xs)-pad,xmax=Math.max.apply(0,xs)+pad,ymin=Math.min.apply(0,ys)-pad,ymax=Math.max.apply(0,ys)+pad;
     balanced=cog[0]>=xmin&&cog[0]<=xmax&&cog[1]>=ymin&&cog[1]<=ymax; poly=[xmin,xmax,ymin,ymax]; }
   return {cog:cog,balanced:balanced,poly:poly,mass:m};
@@ -590,7 +595,7 @@ function urdfColor(m){return {steel:"0.55 0.57 0.60 1",aluminium:"0.80 0.82 0.85
 function toUrdf(body){
   function f(x){return (+x).toFixed(4);}
   var out=['<?xml version="1.0"?>','<robot name="'+body.name+'">'];
-  function emit(node,parentName){
+  function emit(node,parentName,parentLen,base){
     if(node.link){
       var L=node.link;
       out.push('  <link name="'+node.name+'">',
@@ -599,18 +604,21 @@ function toUrdf(body){
         '    <inertial><mass value="'+f(cylMass(L.rad,L.len,L.mat))+'"/><origin xyz="0 0 '+f(L.len/2)+'"/>',
         '      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/></inertial>  </link>');
       var rpy=matToRpy(node.mount.rot);
+      // children mount at the parent's TIP (FK applies mount in the parent's end frame), so add parentLen along Z;
+      // base lifts the root link off world to its standing height.
+      var o=[node.mount.pos[0]+base[0], node.mount.pos[1]+base[1], node.mount.pos[2]+parentLen+base[2]];
       out.push('  <joint name="'+node.name+'_joint" type="'+(node.joint?"revolute":"fixed")+'">',
         '    <parent link="'+parentName+'"/><child link="'+node.name+'"/>',
-        '    <origin xyz="'+node.mount.pos.map(f).join(" ")+'" rpy="'+rpy.map(function(v){return v.toFixed(4);}).join(" ")+'"/>');
+        '    <origin xyz="'+o.map(f).join(" ")+'" rpy="'+rpy.map(function(v){return v.toFixed(4);}).join(" ")+'"/>');
       if(node.joint){ var lim=node.joint.limit||[-3.1416,3.1416];
         out.push('    <axis xyz="'+node.joint.axis.join(" ")+'"/><limit lower="'+f(lim[0])+'" upper="'+f(lim[1])+'" effort="80" velocity="2.0"/>'); }
       out.push('  </joint>');
-      parentName=node.name;
+      parentName=node.name; parentLen=L.len;
     }
-    node.children.forEach(function(c){emit(c,parentName);});
+    node.children.forEach(function(c){emit(c,parentName,parentLen,[0,0,0]);});
   }
   out.push('  <link name="world"/>');
-  emit(body.root,"world");
+  emit(body.root,"world",0,body.base||[0,0,0]);
   out.push('</robot>'); return out.join("\n")+"\n";
 }
 function download(name,text,type){
@@ -1031,17 +1039,24 @@ function selfCollisions(){
     pb.forEach(function(x,i){ if(!(x in idx)) idx[x]=i; });
     for(var i=0;i<pa.length;i++){ if(pa[i] in idx) return i+idx[pa[i]]; } return pa.length+pb.length; }
   for(var i=0;i<segs.length;i++) for(var j=i+1;j<segs.length;j++){
-    if(hops(segs[i].name,segs[j].name) <= 2) continue;   // adjacent by design — not a collision
+    var h=hops(segs[i].name,segs[j].name);
+    if(h<=1) continue;   // directly connected links always meet at a joint — never a collision
     var d=segSegDist(segs[i].a,segs[i].b,segs[j].a,segs[j].b);
-    if(d < (segs[i].rad+segs[j].rad)*0.85) hits.push([segs[i].name,segs[j].name]);
+    // siblings / grandparent (hop 2) are adjacent by design (fingers ~0.02 m apart, head behind the chest)
+    // so only a deep overlap counts — e.g. two parts added to the same parent land nearly coincident.
+    var limit = (h===2) ? 0.012 : (segs[i].rad+segs[j].rad)*0.85;
+    if(d < limit) hits.push([segs[i].name,segs[j].name]);
   }
   return hits;
 }
 function collisionSet(){ var h=selfCollisions(), s={}; h.forEach(function(p){ s[p[0]]=1; s[p[1]]=1; }); return s; }
-/* reach radius of an end-effector: sum of link lengths up its jointed chain */
+/* reach radius of an end-effector, measured from the first movable joint up its chain:
+   fixed (jointless) supports such as a pedestal base/column don't add reach, so they're excluded. */
 function reachOf(end){
   var sum=0, cur=end, n=0;
-  while(cur && nodeIndex[cur] && n<8){ sum+=nodeIndex[cur].link.len; var p=findParent(body.root,cur); if(!p||!p.link)break; cur=p.name; n++; }
+  while(cur && nodeIndex[cur] && n<12){ var nd=nodeIndex[cur];
+    if(nd.joint || cur===end) sum+=nd.link.len; else break;   // stop at a fixed support
+    var p=findParent(body.root,cur); if(!p||!p.link)break; cur=p.name; n++; }
   return sum;
 }
 /* gravity drop + ground contact, then topple if unstable */
@@ -1149,7 +1164,7 @@ function cylSTL(name,len,r){
 function toUrdfBundle(body,pkg){
   function f(x){return (+x).toFixed(4);}
   var out=['<?xml version="1.0"?>','<robot name="'+body.name+'">','  <link name="world"/>'];
-  function emit(node,parent){
+  function emit(node,parent,parentLen,base){
     if(node.link){ var Lk=node.link;
       out.push('  <link name="'+node.name+'">',
         '    <visual><origin xyz="0 0 0"/><geometry><mesh filename="package://'+pkg+'/meshes/'+node.name+'.stl"/></geometry>',
@@ -1157,16 +1172,18 @@ function toUrdfBundle(body,pkg){
         '    <collision><origin xyz="0 0 '+f(Lk.len/2)+'"/><geometry><cylinder radius="'+f(Lk.rad)+'" length="'+f(Lk.len)+'"/></geometry></collision>',
         '    <inertial><mass value="'+f(cylMass(Lk.rad,Lk.len,Lk.mat))+'"/><origin xyz="0 0 '+f(Lk.len/2)+'"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/></inertial>  </link>');
       var rpy=matToRpy(node.mount.rot), lim=node.joint&&node.joint.limit?node.joint.limit:[-3.1416,3.1416];
+      // children attach at the parent's TIP (mount is applied in the parent's end frame), so add parentLen along Z.
+      var o=[node.mount.pos[0]+base[0], node.mount.pos[1]+base[1], node.mount.pos[2]+parentLen+base[2]];
       out.push('  <joint name="'+node.name+'_joint" type="'+(node.joint?"revolute":"fixed")+'">',
         '    <parent link="'+parent+'"/><child link="'+node.name+'"/>',
-        '    <origin xyz="'+node.mount.pos.map(f).join(" ")+'" rpy="'+rpy.map(function(v){return v.toFixed(4);}).join(" ")+'"/>');
+        '    <origin xyz="'+o.map(f).join(" ")+'" rpy="'+rpy.map(function(v){return v.toFixed(4);}).join(" ")+'"/>');
       if(node.joint) out.push('    <axis xyz="'+node.joint.axis.join(" ")+'"/><limit lower="'+f(lim[0])+'" upper="'+f(lim[1])+'" effort="80" velocity="2.0"/>');
       out.push('  </joint>');
-      parent=node.name;
+      parent=node.name; parentLen=Lk.len;
     }
-    node.children.forEach(function(c){ emit(c,parent); });
+    node.children.forEach(function(c){ emit(c,parent,parentLen,[0,0,0]); });
   }
-  emit(body.root,"world"); out.push('</robot>'); return out.join("\n")+"\n";
+  emit(body.root,"world",0,body.base||[0,0,0]); out.push('</robot>'); return out.join("\n")+"\n";
 }
 function exportRosBundle(){
   if(!body){ return; }
@@ -1176,6 +1193,9 @@ function exportRosBundle(){
     '<?xml version="1.0"?>\n<package format="2">\n  <name>'+pkg+'</name>\n  <version>0.1.0</version>\n'+
     '  <description>'+body.name+' generated by Humanoid Body Studio</description>\n  <maintainer email="you@example.com">you</maintainer>\n  <license>MIT</license>\n'+
     '  <buildtool_depend>catkin</buildtool_depend>\n  <exec_depend>robot_state_publisher</exec_depend>\n  <exec_depend>rviz</exec_depend>\n  <exec_depend>joint_state_publisher_gui</exec_depend>\n</package>\n'});
+  files.push({name:pkg+"/CMakeLists.txt", data:
+    'cmake_minimum_required(VERSION 3.0.2)\nproject('+pkg+')\nfind_package(catkin REQUIRED)\ncatkin_package()\n'+
+    'install(DIRECTORY urdf meshes launch\n  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}\n)\n'});
   files.push({name:pkg+"/urdf/"+body.name+".urdf", data: toUrdfBundle(body,pkg)});
   var meshCount=0;
   walkTree(body.root,function(nd){ if(nd.link){ files.push({name:pkg+"/meshes/"+nd.name+".stl", data: cylSTL(nd.name,nd.link.len,nd.link.rad)}); meshCount++; } });
@@ -1186,7 +1206,7 @@ function exportRosBundle(){
     '  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>\n'+
     '  <node name="rviz" pkg="rviz" type="rviz"/>\n</launch>\n'});
   files.push({name:pkg+"/README.md", data:
-    "# "+body.name+" description\n\nGenerated by Humanoid Body Studio.\n\n- `urdf/"+body.name+".urdf` — links + joints (axes, limits, inertials); visuals reference `meshes/*.stl`, collisions use cylinder primitives.\n- `meshes/` — "+meshCount+" ASCII STL cylinders, one per link.\n- `launch/display.launch` — RViz + robot_state_publisher.\n\nDrop this folder into a catkin workspace `src/`, build, then `roslaunch "+pkg+" display.launch`.\n"});
+    "# "+body.name+" description\n\nGenerated by Humanoid Body Studio.\n\n- `CMakeLists.txt` + `package.xml` — catkin package that installs the assets below.\n- `urdf/"+body.name+".urdf` — links + joints (axes, limits, inertials); visuals reference `meshes/*.stl`, collisions use cylinder primitives.\n- `meshes/` — "+meshCount+" ASCII STL cylinders, one per link.\n- `launch/display.launch` — RViz + robot_state_publisher.\n\nDrop this folder into a catkin workspace `src/`, run `catkin_make` (or `catkin build`), source `devel/setup.bash`, then `roslaunch "+pkg+" display.launch`.\n"});
   var zip=makeZip(files), ok=downloadBytes(pkg+".zip", zip, "application/zip");
   var msg="Exported "+pkg+".zip — URDF + "+meshCount+" STL meshes + launch.";
   if(!ok) msg="Could not trigger the download here; open the file directly to export the ROS bundle.";
@@ -1273,12 +1293,7 @@ function voiceDo(raw){
   if(!raw) return null;
   var t=raw.toLowerCase().trim();
   function has(){ for(var i=0;i<arguments.length;i++) if(t.indexOf(arguments[i])>=0) return true; return false; }
-  if(has("quadruped","four leg","four-leg","dog")){ applyPreset(PRESETS[3]); return "Building a quadruped."; }
-  if(has("gripper","arm bot","robot arm","robotic arm")){ applyPreset(PRESETS[4]); return "Building a gripper arm."; }
-  if(has("rover","wheel","mobile base")){ applyPreset(PRESETS[1]); return "Building a wheeled rover."; }
-  if(has("exo","exoskeleton","heavy")){ applyPreset(PRESETS[2]); return "Building an exoskeleton."; }
-  if(has("humanoid","human","person")){ applyPreset(PRESETS[0]); return "Building a humanoid."; }
-  if(has("build","make","create","assemble")){ document.getElementById("brief").value=raw; build(); return "Building from your description."; }
+  // Action commands are matched first, so "stop the quadruped" stops instead of rebuilding the preset.
   if(has("walk")){ document.getElementById("anim").value="walk"; mode="walk"; setPlaying(true); return "Walking."; }
   if(has("wave")){ document.getElementById("anim").value="wave"; mode="wave"; setPlaying(true); return "Waving."; }
   if(has("stop","halt","freeze","pause")){ stopAllMotion(); draw(); return "Stopped."; }
@@ -1304,11 +1319,20 @@ function voiceDo(raw){
   if(has("keyframe","capture pose")){ captureKeyframe(); return "Keyframe captured."; }
   if(has("play timeline","play motion","play the timeline")){ timelinePlay(); return "Playing the timeline."; }
   if(has("ros bundle","ros package","export ros","mesh bundle","gazebo")){ return exportRosBundle(); }
-  if(has("bill of materials","parts list","b o m","cost","how much")){ showBOM(); return null; }
-  if(has("agent review","run the agents","design review","review the design","orchestrat")){ agentReview(); return null; }
+  if(has("bill of materials","parts list","b o m","cost","how much")){ showBOM(); return ""; }
+  if(has("agent review","run the agents","design review","review the design","orchestrat")){ agentReview(); return ""; }
   if(has("urdf")){ if(body)download(body.name+".urdf",toUrdf(body),"application/xml"); return "Downloading the URDF."; }
   if(has("status","how many","stats","describe","what is this")){ var s=bodyStats(body);
     return (body.name||"The robot")+" has "+s.parts+" parts, "+s.dof+" degrees of freedom, weighs "+s.mass.toFixed(0)+" kilograms, and stands "+s.height.toFixed(2)+" metres tall."; }
+  // Building replaces the current design, so it needs an explicit build intent (not a bare noun in another command).
+  if(has("build","make","create","assemble","switch to","load the","new ","spawn","generate")){
+    if(has("quadruped","four leg","four-leg","dog")){ applyPreset(PRESETS[3]); return "Building a quadruped."; }
+    if(has("gripper","arm bot","robot arm","robotic arm")){ applyPreset(PRESETS[4]); return "Building a gripper arm."; }
+    if(has("rover","wheel","mobile")){ applyPreset(PRESETS[1]); return "Building a wheeled rover."; }
+    if(has("exo","exoskeleton","heavy")){ applyPreset(PRESETS[2]); return "Building an exoskeleton."; }
+    if(has("humanoid","human","person")){ applyPreset(PRESETS[0]); return "Building a humanoid."; }
+    document.getElementById("brief").value=raw; build(); return "Building from your description.";
+  }
   return null;
 }
 function askGemini(text){
