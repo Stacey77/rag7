@@ -53,6 +53,22 @@ canvas{width:100%;height:600px;background:linear-gradient(#171b24,#10131a);borde
 .editor .name{font-weight:600;font-size:.9rem;margin-bottom:.5rem}
 .jt-sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:.35rem;vertical-align:middle}
 .mini{font-size:.8rem;padding:.42rem;flex:1}
+.vrow{display:flex;justify-content:space-between;gap:.5rem;padding:.16rem 0;border-bottom:1px solid var(--border)}
+.vrow span{color:var(--muted)}
+.vrow b{color:var(--text);font-variant-numeric:tabular-nums}
+.modal{position:fixed;inset:0;background:rgba(5,6,10,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:1.2rem}
+.modal.open{display:flex}
+.modal .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;max-width:640px;width:100%;max-height:84vh;overflow:auto;padding:1.1rem 1.2rem}
+.modal h3{margin:.1rem 0 .2rem;font-size:1.05rem}
+.modal .close{float:right;cursor:pointer;border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:8px;padding:.25rem .6rem}
+table.bom{width:100%;border-collapse:collapse;font-size:.8rem;margin:.6rem 0}
+table.bom th,table.bom td{text-align:left;padding:.3rem .45rem;border-bottom:1px solid var(--border)}
+table.bom th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:.66rem;letter-spacing:.04em}
+table.bom td.num,table.bom th.num{text-align:right;font-variant-numeric:tabular-nums}
+.agent{border:1px solid var(--border);border-radius:9px;padding:.55rem .7rem;margin:.4rem 0;background:var(--panel2)}
+.agent .ah{display:flex;align-items:center;gap:.5rem;font-weight:600;font-size:.9rem;margin-bottom:.25rem}
+.agent .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.agent ul{margin:.1rem 0 0;padding-left:1.1rem;font-size:.82rem;color:var(--text)}
 
 /* build roadmap */
 .roadmap{margin-top:1.4rem;border:1px solid var(--border);border-radius:12px;background:var(--panel);padding:1rem 1.1rem}
@@ -109,6 +125,8 @@ canvas{width:100%;height:600px;background:linear-gradient(#171b24,#10131a);borde
       <option value="feet">Feet &amp; toes</option>
       <option value="servos">Servos</option>
       <option value="wiring">Wiring</option>
+      <option value="torque">Joint torque</option>
+      <option value="collide">Collisions</option>
     </select></label>
     <label>Animate <select id="anim"><option value="none">None</option><option value="wave">Wave</option><option value="walk">Walk</option></select></label>
     <button class="btn ghost" id="play">▶ Play</button>
@@ -152,6 +170,40 @@ canvas{width:100%;height:600px;background:linear-gradient(#171b24,#10131a);borde
       <input type="range" id="tl-scrub" min="0" max="1000" value="0" style="width:100%" disabled>
       <p class="hint" id="tl-count" style="margin:.25rem 0 .2rem">0 keyframes — capture poses, then Play to interpolate</p>
 
+      <h2>Validation</h2>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.5rem">
+        <button class="btn ghost mini" id="drop">Drop test</button>
+        <button class="btn ghost mini" id="validate">Validate</button>
+      </div>
+      <label style="display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:.15rem">Servo rating <span id="v-rating" style="float:right;color:var(--text);text-transform:none">60 N·m</span></label>
+      <input type="range" id="g-rating" min="10" max="200" value="60" style="width:100%;margin-bottom:.5rem">
+      <div id="val-out" style="font-size:.8rem;margin-bottom:.2rem"></div>
+
+      <h2>Voice</h2>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.45rem">
+        <button class="btn ghost mini" id="mic">🎤 Listen</button>
+        <label class="btn ghost mini" style="margin:0;display:flex;align-items:center;gap:.3rem;justify-content:center"><input type="checkbox" id="speak-on" checked style="margin:0"> 🔊 Speak</label>
+      </div>
+      <div style="display:flex;gap:.4rem;margin-bottom:.45rem">
+        <input id="voice-text" type="text" placeholder="type a command…" style="flex:1;min-width:0;padding:.4rem;border:1px solid var(--border);border-radius:7px;background:var(--panel2);color:var(--text);font:inherit">
+        <button class="btn ghost mini" id="voice-send" style="flex:0 0 auto">Send</button>
+      </div>
+      <details style="margin-bottom:.4rem">
+        <summary style="font-size:.74rem;color:var(--muted);cursor:pointer">Gemini voice (optional)</summary>
+        <label style="display:flex;gap:.4rem;align-items:center;font-size:.76rem;color:var(--muted);margin:.4rem 0"><input type="checkbox" id="gem-on"> Use Gemini for free-form speech</label>
+        <input id="gem-key" type="password" placeholder="Google AI Studio API key" style="width:100%;padding:.4rem;border:1px solid var(--border);border-radius:7px;background:var(--panel2);color:var(--text);font:inherit">
+        <p class="hint" style="margin:.3rem 0 0">Key stays in your browser. Gemini needs network access — works when you open the file directly; the hosted preview may block the request.</p>
+      </details>
+      <p class="hint" id="voice-status" style="margin:.2rem 0 .2rem">Try: &ldquo;build a quadruped&rdquo;, &ldquo;walk&rdquo;, &ldquo;grasp&rdquo;, &ldquo;show torque&rdquo;, &ldquo;validate&rdquo;.</p>
+
+      <h2>Handoff</h2>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.3rem">
+        <button class="btn ghost mini" id="ros-bundle">ROS bundle</button>
+        <button class="btn ghost mini" id="bom-btn">Bill of materials</button>
+        <button class="btn ghost mini" id="agent-btn">Agent review</button>
+      </div>
+      <p class="hint" style="margin:.1rem 0 .2rem">Export a ROS/Gazebo package (URDF + STL meshes), a costed bill of materials, or run the multi-agent design review.</p>
+
       <h2>Parts</h2>
       <p class="hint">Click a part here or in the 3D view to select it, then edit size, material, and joint limits.</p>
       <div class="tree" id="tree"></div>
@@ -174,6 +226,8 @@ canvas{width:100%;height:600px;background:linear-gradient(#171b24,#10131a);borde
 
   <p class="foot">Standalone &mdash; each part is a kinematic node in a tree rooted at the base; forward kinematics runs over every joint each frame, respecting per-joint limits. The exported URDF is a valid tree (links + joints with axes, limits, and origins). Nothing is sent anywhere.</p>
 </div>
+
+<div class="modal" id="modal"><div class="card"><button class="close" id="modal-close">Close</button><div id="modal-body"></div></div></div>
 
 <script>
 "use strict";
@@ -341,7 +395,7 @@ function fkFrames(poseNorm,mode,t){
     if(node.link) map[node.name]={pivot:P,axisW:axisW,tip:tip};
     var cf={pos:node.link?tip:P,rot:Rj};
     node.children.forEach(function(c){rec(c,cf);});
-  })(body.root,{pos:body.base.slice(),rot:I3});
+  })(body.root,rootFrame());
   return map;
 }
 function ikSolve(endName,target){
@@ -371,7 +425,7 @@ function fkNode(node, frame, poseNorm, mode, t, out){
   node.children.forEach(function(c){ fkNode(c,childFrame,poseNorm,mode,t,out); });
 }
 function bodySegments(body,poseNorm,mode,t){
-  var out=[]; fkNode(body.root,{pos:body.base.slice(),rot:I3},poseNorm,mode,t,out); return out;
+  var out=[]; fkNode(body.root,rootFrame(),poseNorm,mode,t,out); return out;
 }
 function walkTree(node,fn){ fn(node); node.children.forEach(function(c){walkTree(c,fn);}); }
 
@@ -466,13 +520,15 @@ function draw(){
   pushTri(V,[-g,-g,gz],[0,0,1],[g,g,gz],[0,0,1],[-g,g,gz],[0,0,1],GROUND);
   if(body){
     var segs=bodySegments(body,(+document.getElementById("pose").value)/100,mode,currentTime());
-    var isPart=["legs","torso","hands","fingers","feet"].indexOf(highlight)>=0, overlay=(highlight==="servos"||highlight==="wiring");
+    var isPart=["legs","torso","hands","fingers","feet"].indexOf(highlight)>=0, overlay=(highlight==="servos"||highlight==="wiring"||highlight==="torque"||highlight==="collide");
     segs.forEach(function(s){ cyl(V,[s.a[0],s.a[1],0.004],[s.b[0],s.b[1],0.004],Math.max(s.rad,0.02),SHADOW,true); });
     segs.forEach(function(s){ var part=partOf(s.name), dim=(isPart&&part!==highlight)||overlay;
       var col = (s.name===selName)?GREEN : dim?DIM : (isPart&&part===highlight)?ACCENT : hexRgb(MAT_COLOR[s.mat]||"#8a8a99");
       cyl(V,s.a,s.b,s.name===selName?s.rad+0.004:s.rad,col,false); });
     if(highlight==="servos") segs.forEach(function(s){ if(s.joint) box(V,s.joint,Math.max(s.rad*1.1,0.022),hexRgb(JOINT_COLOR[s.jtype]||"#e0aa3e")); });
     if(highlight==="wiring") segs.forEach(function(s){ cyl(V,s.a,s.b,0.006,WIRE,false); });
+    if(highlight==="torque"){ var _tq=jointTorques(); segs.forEach(function(s){ if(s.joint){ var load=Math.min(1,(_tq[s.name]||0)/Math.max(1,servoRating)); box(V,s.joint,Math.max(s.rad*1.25,0.026),[0.18+0.82*load,0.78*(1-load)+0.15,0.2]); } }); }
+    if(highlight==="collide"){ var _cs=collisionSet(); segs.forEach(function(s){ if(_cs[s.name]) cyl(V,s.a,s.b,s.rad+0.007,hexRgb("#e5484d"),false); }); }
     if(showCoG){ var cg=computeCoG(); if(cg){ var mc=cg.balanced?hexRgb("#35d399"):hexRgb("#e5484d");
       box(V,cg.cog,0.03,mc); cyl(V,[cg.cog[0],cg.cog[1],0.01],cg.cog,0.004,mc,false);
       if(cg.poly){var q=cg.poly,pz=0.008; pushTri(V,[q[0],q[2],pz],[0,0,1],[q[1],q[2],pz],[0,0,1],[q[1],q[3],pz],[0,0,1],mc);
@@ -504,10 +560,15 @@ function computeCoG(){
   segs.forEach(function(s){ var L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1],s.b[2]-s.a[2]);
     var mw=cylMass(s.rad,L,s.mat), mid=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2,(s.a[2]+s.b[2])/2];
     m+=mw; cx+=mid[0]*mw; cy+=mid[1]*mw; cz+=mid[2]*mw;
-    if(partOf(s.name)==="feet"){ feet.push([s.a[0],s.a[1]]); feet.push([s.b[0],s.b[1]]); } });
+    if(partOf(s.name)==="feet"){ feet.push([s.a[0],s.a[1],s.a[2]]); feet.push([s.b[0],s.b[1],s.b[2]]); } });
   if(m<=0) return null;
   var cog=[cx/m,cy/m,cz/m], balanced=true, poly=null;
-  if(feet.length){ var xs=feet.map(function(p){return p[0];}),ys=feet.map(function(p){return p[1];}),pad=0.06;
+  if(feet.length){
+    // only feet actually in ground contact define the support polygon (a raised/short leg shouldn't count)
+    var minZ=Math.min.apply(0,feet.map(function(p){return p[2];})), tol=0.04;
+    var grounded=feet.filter(function(p){return p[2]<=minZ+tol;});
+    if(!grounded.length) grounded=feet;
+    var xs=grounded.map(function(p){return p[0];}),ys=grounded.map(function(p){return p[1];}),pad=0.06;
     var xmin=Math.min.apply(0,xs)-pad,xmax=Math.max.apply(0,xs)+pad,ymin=Math.min.apply(0,ys)-pad,ymax=Math.max.apply(0,ys)+pad;
     balanced=cog[0]>=xmin&&cog[0]<=xmax&&cog[1]>=ymin&&cog[1]<=ymax; poly=[xmin,xmax,ymin,ymax]; }
   return {cog:cog,balanced:balanced,poly:poly,mass:m};
@@ -534,7 +595,7 @@ function urdfColor(m){return {steel:"0.55 0.57 0.60 1",aluminium:"0.80 0.82 0.85
 function toUrdf(body){
   function f(x){return (+x).toFixed(4);}
   var out=['<?xml version="1.0"?>','<robot name="'+body.name+'">'];
-  function emit(node,parentName){
+  function emit(node,parentName,parentLen,base){
     if(node.link){
       var L=node.link;
       out.push('  <link name="'+node.name+'">',
@@ -543,18 +604,21 @@ function toUrdf(body){
         '    <inertial><mass value="'+f(cylMass(L.rad,L.len,L.mat))+'"/><origin xyz="0 0 '+f(L.len/2)+'"/>',
         '      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/></inertial>  </link>');
       var rpy=matToRpy(node.mount.rot);
+      // children mount at the parent's TIP (FK applies mount in the parent's end frame), so add parentLen along Z;
+      // base lifts the root link off world to its standing height.
+      var o=[node.mount.pos[0]+base[0], node.mount.pos[1]+base[1], node.mount.pos[2]+parentLen+base[2]];
       out.push('  <joint name="'+node.name+'_joint" type="'+(node.joint?"revolute":"fixed")+'">',
         '    <parent link="'+parentName+'"/><child link="'+node.name+'"/>',
-        '    <origin xyz="'+node.mount.pos.map(f).join(" ")+'" rpy="'+rpy.map(function(v){return v.toFixed(4);}).join(" ")+'"/>');
+        '    <origin xyz="'+o.map(f).join(" ")+'" rpy="'+rpy.map(function(v){return v.toFixed(4);}).join(" ")+'"/>');
       if(node.joint){ var lim=node.joint.limit||[-3.1416,3.1416];
         out.push('    <axis xyz="'+node.joint.axis.join(" ")+'"/><limit lower="'+f(lim[0])+'" upper="'+f(lim[1])+'" effort="80" velocity="2.0"/>'); }
       out.push('  </joint>');
-      parentName=node.name;
+      parentName=node.name; parentLen=L.len;
     }
-    node.children.forEach(function(c){emit(c,parentName);});
+    node.children.forEach(function(c){emit(c,parentName,parentLen,[0,0,0]);});
   }
   out.push('  <link name="world"/>');
-  emit(body.root,"world");
+  emit(body.root,"world",0,body.base||[0,0,0]);
   out.push('</robot>'); return out.join("\n")+"\n";
 }
 function download(name,text,type){
@@ -760,19 +824,26 @@ var PHASES=[
      {id:"p7b", label:"Gait editor with adjustable stride and cadence", done:true},
      {id:"p7c", label:"Keyframe timeline with a playback scrubber", done:true}
    ]},
-  {id:"p8", title:"Phase 8 — Physics & validation", status:"next",
+  {id:"p8", title:"Phase 8 — Physics & validation", status:"done",
    goal:"Trust the numbers, not just the picture.",
    steps:[
-     {id:"p8a", label:"Gravity + ground-contact simulation", done:false},
-     {id:"p8b", label:"Torque / servo-load estimate per joint", done:false},
-     {id:"p8c", label:"Reachability and self-collision checks", done:false}
+     {id:"p8a", label:"Gravity + ground-contact simulation (drop test, topple-if-unstable)", done:true},
+     {id:"p8b", label:"Torque / servo-load estimate per joint (overlay + rating check)", done:true},
+     {id:"p8c", label:"Reachability and self-collision checks", done:true}
    ]},
-  {id:"p9", title:"Phase 9 — Handoff to the real world", status:"planned",
+  {id:"p9", title:"Phase 9 — Handoff to the real world", status:"done",
    goal:"Take the design out of the browser.",
    steps:[
-     {id:"p9a", label:"Export URDF + mesh bundle for ROS / Gazebo", done:false},
-     {id:"p9b", label:"Bill of materials (servos, links, mass, cost)", done:false},
-     {id:"p9c", label:"Wire the agentic design pipeline (orchestrator + sub-agents)", done:false}
+     {id:"p9a", label:"Export URDF + STL mesh bundle for ROS / Gazebo (zip: package.xml, urdf, meshes, launch)", done:true},
+     {id:"p9b", label:"Bill of materials — servos by torque, material cost, totals, CSV", done:true},
+     {id:"p9c", label:"Agentic design review — orchestrator dispatches to kinematics/structural/material/planning/sensors sub-agents", done:true}
+   ]},
+  {id:"p10", title:"Phase 10 — Voice control", status:"done",
+   goal:"Talk to the studio and have it talk back.",
+   steps:[
+     {id:"p10a", label:"Google bidirectional voice — Web Speech recognition in, speech synthesis out", done:true},
+     {id:"p10b", label:"Spoken or typed commands drive the builder (build, walk, grasp, show, validate…)", done:true},
+     {id:"p10c", label:"Gemini voice — free-form natural-language speech via the Gemini API (your key)", done:true}
    ]}
 ];
 var RKEY="humanoid.roadmap.v2";
@@ -819,6 +890,8 @@ function stopAllMotion(){
   if(rafId){ cancelAnimationFrame(rafId); rafId=null; }
   if(graspRaf){ cancelAnimationFrame(graspRaf); graspRaf=null; }
   if(tlRaf){ cancelAnimationFrame(tlRaf); tlRaf=null; }
+  if(simRaf){ cancelAnimationFrame(simRaf); simRaf=null; }
+  simState=null; worldRot=I3; worldDrop=0;
   playing=false; tlPlaying=false; graspState=null;
   var pb=document.getElementById("play"); if(pb) pb.textContent="▶ Play";
 }
@@ -919,11 +992,394 @@ function renderTimeline(){
   var sc=document.getElementById("tl-scrub"); if(sc) sc.disabled=keyframes.length<1;
 }
 
+/* ---- Phase 8: physics & validation ---- */
+var worldRot=I3, worldDrop=0, simState=null, simRaf=null, servoRating=60;
+function rootFrame(){ return {pos:[body.base[0],body.base[1],body.base[2]+worldDrop], rot:worldRot}; }
+function mid(a,b){ return [(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]; }
+function vlen(a){ return Math.hypot(a[0],a[1],a[2]); }
+/* static holding torque (N·m) per joint under gravity */
+function jointTorques(){
+  if(!body) return {};
+  var pose=(+document.getElementById("pose").value)/100, t=currentTime();
+  var segs=bodySegments(body,pose,mode,t), cm={};
+  segs.forEach(function(s){ cm[s.name]={com:mid(s.a,s.b), m:cylMass(s.rad,vlen(vsub(s.b,s.a)),s.mat)}; });
+  var F=fkFrames(pose,mode,t), tq={};
+  walkTree(body.root,function(nd){
+    if(nd.joint && F[nd.name] && F[nd.name].axisW){
+      var P=F[nd.name].pivot, A=F[nd.name].axisW, al=vlen(A)||1; A=[A[0]/al,A[1]/al,A[2]/al];
+      var tau=0;
+      walkTree(nd,function(d){ if(d.link && cm[d.name]){ var c=cm[d.name], r=vsub(c.com,P), cr=vcross(r,[0,0,-c.m*9.81]); tau+=A[0]*cr[0]+A[1]*cr[1]+A[2]*cr[2]; } });
+      tq[nd.name]=Math.abs(tau);
+    }
+  });
+  return tq;
+}
+/* minimum distance between two segments */
+function segSegDist(p1,q1,p2,q2){
+  var d1=vsub(q1,p1), d2=vsub(q2,p2), r=vsub(p1,p2);
+  var a=vdot(d1,d1), e=vdot(d2,d2), f=vdot(d2,r), s, t2;
+  if(a<1e-9&&e<1e-9) return vlen(r);
+  if(a<1e-9){ s=0; t2=Math.max(0,Math.min(1,f/e)); }
+  else { var c=vdot(d1,r);
+    if(e<1e-9){ t2=0; s=Math.max(0,Math.min(1,-c/a)); }
+    else { var b=vdot(d1,d2), den=a*e-b*b;
+      s=den>1e-9?Math.max(0,Math.min(1,(b*f-c*e)/den)):0; t2=(b*s+f)/e;
+      if(t2<0){t2=0;s=Math.max(0,Math.min(1,-c/a));} else if(t2>1){t2=1;s=Math.max(0,Math.min(1,(b-c)/a));}
+    }
+  }
+  var c1=add(p1,[d1[0]*s,d1[1]*s,d1[2]*s]), c2=add(p2,[d2[0]*t2,d2[1]*t2,d2[2]*t2]);
+  return vlen(vsub(c1,c2));
+}
+function selfCollisions(){
+  if(!body) return [];
+  var segs=bodySegments(body,(+document.getElementById("pose").value)/100,mode,currentTime()), hits=[];
+  // parent map over link nodes, to skip kinematic near-neighbours (parent/grandparent/siblings)
+  var parent={}; (function w(nd,par){ if(nd.link){ parent[nd.name]=par; par=nd.name; } nd.children.forEach(function(c){ w(c,par); }); })(body.root,null);
+  function hops(a,b){ var pa=[],c=a; while(c){pa.push(c);c=parent[c];} var idx={},pb=[]; c=b; while(c){pb.push(c);c=parent[c];}
+    pb.forEach(function(x,i){ if(!(x in idx)) idx[x]=i; });
+    for(var i=0;i<pa.length;i++){ if(pa[i] in idx) return i+idx[pa[i]]; } return pa.length+pb.length; }
+  for(var i=0;i<segs.length;i++) for(var j=i+1;j<segs.length;j++){
+    var h=hops(segs[i].name,segs[j].name);
+    if(h<=1) continue;   // directly connected links always meet at a joint — never a collision
+    var d=segSegDist(segs[i].a,segs[i].b,segs[j].a,segs[j].b);
+    // siblings / grandparent (hop 2) are adjacent by design (fingers ~0.02 m apart, head behind the chest)
+    // so only a deep overlap counts — e.g. two parts added to the same parent land nearly coincident.
+    var limit = (h===2) ? 0.012 : (segs[i].rad+segs[j].rad)*0.85;
+    if(d < limit) hits.push([segs[i].name,segs[j].name]);
+  }
+  return hits;
+}
+function collisionSet(){ var h=selfCollisions(), s={}; h.forEach(function(p){ s[p[0]]=1; s[p[1]]=1; }); return s; }
+/* reach radius of an end-effector, measured from the first movable joint up its chain:
+   fixed (jointless) supports such as a pedestal base/column don't add reach, so they're excluded. */
+function reachOf(end){
+  var sum=0, cur=end, n=0;
+  while(cur && nodeIndex[cur] && n<12){ var nd=nodeIndex[cur];
+    if(nd.joint || cur===end) sum+=nd.link.len; else break;   // stop at a fixed support
+    var p=findParent(body.root,cur); if(!p||!p.link)break; cur=p.name; n++; }
+  return sum;
+}
+/* gravity drop + ground contact, then topple if unstable */
+function lowestPoint(segs){ var m=Infinity; segs.forEach(function(s){ m=Math.min(m, s.a[2]-s.rad, s.b[2]-s.rad); }); return m; }
+function startDrop(){
+  if(!body) return;
+  stopAllMotion();                 // resets world transform
+  worldDrop=0.7; simState={v:0,bounces:0,phase:"fall",tilt:0,dir:null};
+  mode="none"; document.getElementById("anim").value="none";
+  simLoop();
+}
+function simLoop(){
+  if(!simState) return;
+  var dt=0.016, g=9.81, pose=(+document.getElementById("pose").value)/100;
+  if(simState.phase==="fall"){
+    simState.v-=g*dt; worldDrop+=simState.v*dt;
+    var low=lowestPoint(bodySegments(body,pose,"none",0));
+    if(low<=0){ worldDrop-=low;
+      if(Math.abs(simState.v)>0.7 && simState.bounces<3){ simState.v=-simState.v*0.35; simState.bounces++; }
+      else { simState.v=0; simState.phase="check"; } }
+    draw(); renderStats(); simRaf=requestAnimationFrame(simLoop); return;
+  }
+  if(simState.phase==="check"){
+    var cg=computeCoG();
+    if(cg && !cg.balanced && cg.poly){
+      var cx=(cg.poly[0]+cg.poly[1])/2, cy=(cg.poly[2]+cg.poly[3])/2;
+      simState.dir=[cg.cog[0]-cx, cg.cog[1]-cy]; simState.phase="topple"; simState.tilt=0;
+    } else { simState=null; simRaf=null; draw(); renderStats(); return; }
+  }
+  if(simState.phase==="topple"){
+    simState.tilt+=dt*2.2;
+    var d=simState.dir, n=Math.hypot(d[0],d[1])||1, ax=[-d[1]/n,d[0]/n,0];
+    worldRot=rotAxis(ax, simState.tilt);
+    worldDrop-=lowestPoint(bodySegments(body,pose,"none",0));
+    if(simState.tilt>=1.45){ simState=null; simRaf=null; draw(); renderStats(); return; }
+    draw(); renderStats(); simRaf=requestAnimationFrame(simLoop); return;
+  }
+}
+/* run all checks and write the report */
+function validate(){
+  if(!body) return;
+  var tq=jointTorques(), peak=0, worst="", over=0;
+  Object.keys(tq).forEach(function(k){ if(tq[k]>peak){peak=tq[k];worst=k;} if(tq[k]>servoRating) over++; });
+  var hits=selfCollisions(), cg=computeCoG(), ends=[];
+  walkTree(body.root,function(nd){ if(nd.link && nd.children.length===0) ends.push(nd.name); });
+  var reachList=ends.slice(0,4).map(function(e){ return e.replace(/_/g," ")+" "+reachOf(e).toFixed(2)+"m"; });
+  document.getElementById("val-out").innerHTML=
+    '<div class="vrow"><span>Balance</span><b style="color:'+(cg&&cg.balanced?"var(--ok)":"var(--danger)")+'">'+(cg?(cg.balanced?"Stable ✓":"Unstable ✗"):"—")+'</b></div>'+
+    '<div class="vrow"><span>Peak torque</span><b style="color:'+(peak>servoRating?"var(--danger)":"var(--ok)")+'">'+peak.toFixed(1)+' N·m</b></div>'+
+    '<div class="vrow"><span>Worst joint</span><b>'+(worst||"—")+'</b></div>'+
+    '<div class="vrow"><span>Over '+servoRating+' N·m</span><b style="color:'+(over?"var(--danger)":"var(--ok)")+'">'+over+'</b></div>'+
+    '<div class="vrow"><span>Self-collisions</span><b style="color:'+(hits.length?"var(--danger)":"var(--ok)")+'">'+hits.length+'</b></div>'+
+    '<div class="vrow" style="display:block"><span>Reach envelopes</span><div style="color:var(--text);font-size:.75rem;margin-top:.1rem">'+(reachList.join(" · ")||"—")+'</div></div>';
+}
+
+/* ---- Phase 9: handoff — ROS bundle, bill of materials, agent review ---- */
+/* modal */
+function openModal(html){ document.getElementById("modal-body").innerHTML=html; document.getElementById("modal").classList.add("open"); }
+function closeModal(){ document.getElementById("modal").classList.remove("open"); }
+/* binary download (zip/stl) */
+function downloadBytes(name,bytes,type){
+  try{ var b=new Blob([bytes],{type:type||"application/octet-stream"}), u=URL.createObjectURL(b), a=document.createElement("a");
+    a.href=u; a.download=name; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function(){URL.revokeObjectURL(u);},1200); return true; }
+  catch(e){ return false; }
+}
+/* CRC32 + store-only ZIP writer */
+var CRC_T=(function(){ var t=[]; for(var n=0;n<256;n++){ var c=n; for(var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(u8){ var c=0xFFFFFFFF; for(var i=0;i<u8.length;i++) c=CRC_T[(c^u8[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function strU8(s){ return new TextEncoder().encode(s); }
+function makeZip(files){
+  var chunks=[], central=[], offset=0;
+  function u16(n){ return [n&0xFF,(n>>>8)&0xFF]; }
+  function u32(n){ return [n&0xFF,(n>>>8)&0xFF,(n>>>16)&0xFF,(n>>>24)&0xFF]; }
+  files.forEach(function(f){
+    var name=strU8(f.name), data=(f.data instanceof Uint8Array)?f.data:strU8(f.data), crc=crc32(data);
+    var lh=[].concat(u32(0x04034b50),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0));
+    chunks.push(new Uint8Array(lh), name, data);
+    central.push({crc:crc,size:data.length,name:name,off:offset});
+    offset += lh.length + name.length + data.length;
+  });
+  var cdStart=offset, cd=[];
+  central.forEach(function(c){
+    var h=[].concat(u32(0x02014b50),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(c.crc),u32(c.size),u32(c.size),u16(c.name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(c.off));
+    cd.push(new Uint8Array(h), c.name); offset += h.length + c.name.length;
+  });
+  var cdSize=offset-cdStart;
+  var end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(central.length),u16(central.length),u32(cdSize),u32(cdStart),u16(0)));
+  var all=chunks.concat(cd,[end]), total=all.reduce(function(a,b){return a+b.length;},0), out=new Uint8Array(total), p=0;
+  all.forEach(function(c){ out.set(c,p); p+=c.length; });
+  return out;
+}
+/* ASCII STL cylinder along +Z, 0..len */
+function cylSTL(name,len,r){
+  var segs=16, L=["solid "+name]; function v(p){return p[0].toFixed(5)+" "+p[1].toFixed(5)+" "+p[2].toFixed(5);}
+  function facet(n,a,b,c){ L.push(" facet normal "+v(n)," outer loop","  vertex "+v(a),"  vertex "+v(b),"  vertex "+v(c)," endloop"," endfacet"); }
+  for(var i=0;i<segs;i++){ var t0=i/segs*6.2831853, t1=(i+1)/segs*6.2831853;
+    var c0=Math.cos(t0),s0=Math.sin(t0),c1=Math.cos(t1),s1=Math.sin(t1);
+    var a=[r*c0,r*s0,0],b=[r*c1,r*s1,0],aa=[r*c0,r*s0,len],bb=[r*c1,r*s1,len];
+    facet([c0,s0,0],a,b,bb); facet([c0,s0,0],a,bb,aa);
+    facet([0,0,-1],[0,0,0],b,a); facet([0,0,1],[0,0,len],aa,bb);
+  }
+  L.push("endsolid "+name); return L.join("\n")+"\n";
+}
+/* URDF that references package meshes */
+function toUrdfBundle(body,pkg){
+  function f(x){return (+x).toFixed(4);}
+  var out=['<?xml version="1.0"?>','<robot name="'+body.name+'">','  <link name="world"/>'];
+  function emit(node,parent,parentLen,base){
+    if(node.link){ var Lk=node.link;
+      out.push('  <link name="'+node.name+'">',
+        '    <visual><origin xyz="0 0 0"/><geometry><mesh filename="package://'+pkg+'/meshes/'+node.name+'.stl"/></geometry>',
+        '      <material name="'+Lk.mat+'"><color rgba="'+ ({steel:"0.55 0.57 0.60 1",aluminium:"0.80 0.82 0.85 1","carbon-fibre":"0.15 0.15 0.18 1"}[Lk.mat]||"0.6 0.6 0.6 1") +'"/></material></visual>',
+        '    <collision><origin xyz="0 0 '+f(Lk.len/2)+'"/><geometry><cylinder radius="'+f(Lk.rad)+'" length="'+f(Lk.len)+'"/></geometry></collision>',
+        '    <inertial><mass value="'+f(cylMass(Lk.rad,Lk.len,Lk.mat))+'"/><origin xyz="0 0 '+f(Lk.len/2)+'"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/></inertial>  </link>');
+      var rpy=matToRpy(node.mount.rot), lim=node.joint&&node.joint.limit?node.joint.limit:[-3.1416,3.1416];
+      // children attach at the parent's TIP (mount is applied in the parent's end frame), so add parentLen along Z.
+      var o=[node.mount.pos[0]+base[0], node.mount.pos[1]+base[1], node.mount.pos[2]+parentLen+base[2]];
+      out.push('  <joint name="'+node.name+'_joint" type="'+(node.joint?"revolute":"fixed")+'">',
+        '    <parent link="'+parent+'"/><child link="'+node.name+'"/>',
+        '    <origin xyz="'+o.map(f).join(" ")+'" rpy="'+rpy.map(function(v){return v.toFixed(4);}).join(" ")+'"/>');
+      if(node.joint) out.push('    <axis xyz="'+node.joint.axis.join(" ")+'"/><limit lower="'+f(lim[0])+'" upper="'+f(lim[1])+'" effort="80" velocity="2.0"/>');
+      out.push('  </joint>');
+      parent=node.name; parentLen=Lk.len;
+    }
+    node.children.forEach(function(c){ emit(c,parent,parentLen,[0,0,0]); });
+  }
+  emit(body.root,"world",0,body.base||[0,0,0]); out.push('</robot>'); return out.join("\n")+"\n";
+}
+function exportRosBundle(){
+  if(!body){ return; }
+  var pkg=(body.name||"robot").replace(/[^a-z0-9_]+/gi,"_").toLowerCase()+"_description";
+  var files=[];
+  files.push({name:pkg+"/package.xml", data:
+    '<?xml version="1.0"?>\n<package format="2">\n  <name>'+pkg+'</name>\n  <version>0.1.0</version>\n'+
+    '  <description>'+body.name+' generated by Humanoid Body Studio</description>\n  <maintainer email="you@example.com">you</maintainer>\n  <license>MIT</license>\n'+
+    '  <buildtool_depend>catkin</buildtool_depend>\n  <exec_depend>robot_state_publisher</exec_depend>\n  <exec_depend>rviz</exec_depend>\n  <exec_depend>joint_state_publisher_gui</exec_depend>\n</package>\n'});
+  files.push({name:pkg+"/CMakeLists.txt", data:
+    'cmake_minimum_required(VERSION 3.0.2)\nproject('+pkg+')\nfind_package(catkin REQUIRED)\ncatkin_package()\n'+
+    'install(DIRECTORY urdf meshes launch\n  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}\n)\n'});
+  files.push({name:pkg+"/urdf/"+body.name+".urdf", data: toUrdfBundle(body,pkg)});
+  var meshCount=0;
+  walkTree(body.root,function(nd){ if(nd.link){ files.push({name:pkg+"/meshes/"+nd.name+".stl", data: cylSTL(nd.name,nd.link.len,nd.link.rad)}); meshCount++; } });
+  files.push({name:pkg+"/launch/display.launch", data:
+    '<launch>\n  <arg name="model" default="$(find '+pkg+')/urdf/'+body.name+'.urdf"/>\n'+
+    '  <param name="robot_description" textfile="$(arg model)"/>\n'+
+    '  <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui"/>\n'+
+    '  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>\n'+
+    '  <node name="rviz" pkg="rviz" type="rviz"/>\n</launch>\n'});
+  files.push({name:pkg+"/README.md", data:
+    "# "+body.name+" description\n\nGenerated by Humanoid Body Studio.\n\n- `CMakeLists.txt` + `package.xml` — catkin package that installs the assets below.\n- `urdf/"+body.name+".urdf` — links + joints (axes, limits, inertials); visuals reference `meshes/*.stl`, collisions use cylinder primitives.\n- `meshes/` — "+meshCount+" ASCII STL cylinders, one per link.\n- `launch/display.launch` — RViz + robot_state_publisher.\n\nDrop this folder into a catkin workspace `src/`, run `catkin_make` (or `catkin build`), source `devel/setup.bash`, then `roslaunch "+pkg+" display.launch`.\n"});
+  var zip=makeZip(files), ok=downloadBytes(pkg+".zip", zip, "application/zip");
+  var msg="Exported "+pkg+".zip — URDF + "+meshCount+" STL meshes + launch.";
+  if(!ok) msg="Could not trigger the download here; open the file directly to export the ROS bundle.";
+  setVoiceStatus(msg); return msg;
+}
+/* bill of materials */
+var MATCOST={steel:2,aluminium:6,"carbon-fibre":40};
+function servoClass(t){ if(t<=5)return{n:"Micro servo",c:12}; if(t<=20)return{n:"Standard servo",c:35}; if(t<=60)return{n:"High-torque servo",c:90}; if(t<=150)return{n:"Industrial actuator",c:240}; return{n:"Heavy actuator",c:600}; }
+function billOfMaterials(){
+  var tq=jointTorques(), links=[], joints=[], matAgg={}, servoAgg={}, totalMass=0, totalCost=0;
+  walkTree(body.root,function(nd){
+    if(nd.link){ var m=cylMass(nd.link.rad,nd.link.len,nd.link.mat), mc=(MATCOST[nd.link.mat]||5)*m; totalMass+=m; totalCost+=mc;
+      links.push({name:nd.name,mat:nd.link.mat,len:nd.link.len,mass:m,cost:mc});
+      matAgg[nd.link.mat]=matAgg[nd.link.mat]||{count:0,mass:0,cost:0}; var a=matAgg[nd.link.mat]; a.count++; a.mass+=m; a.cost+=mc; }
+    if(nd.joint){ var sv=servoClass(tq[nd.name]||0); totalCost+=sv.c;
+      joints.push({name:nd.name,type:jointType(nd.joint),torque:tq[nd.name]||0,servo:sv.n,cost:sv.c});
+      servoAgg[sv.n]=servoAgg[sv.n]||{count:0,cost:0}; servoAgg[sv.n].count++; servoAgg[sv.n].cost+=sv.c; }
+  });
+  return {links:links,joints:joints,matAgg:matAgg,servoAgg:servoAgg,totalMass:totalMass,totalCost:totalCost};
+}
+function bomCsv(b){
+  var rows=["category,item,detail,mass_kg,torque_Nm,cost_usd"];
+  b.links.forEach(function(l){ rows.push("link,"+l.name+","+l.mat+","+l.mass.toFixed(3)+",,"+l.cost.toFixed(2)); });
+  b.joints.forEach(function(j){ rows.push("servo,"+j.name+","+j.servo+",,"+j.torque.toFixed(2)+","+j.cost.toFixed(2)); });
+  rows.push("total,,,"+b.totalMass.toFixed(3)+",,"+b.totalCost.toFixed(2));
+  return rows.join("\n")+"\n";
+}
+function showBOM(){
+  if(!body) return;
+  var b=billOfMaterials();
+  var svRows=Object.keys(b.servoAgg).map(function(k){ return '<tr><td>'+k+'</td><td class="num">'+b.servoAgg[k].count+'</td><td class="num">$'+b.servoAgg[k].cost.toFixed(0)+'</td></tr>'; }).join("");
+  var matRows=Object.keys(b.matAgg).map(function(k){ return '<tr><td>'+k+'</td><td class="num">'+b.matAgg[k].count+'</td><td class="num">'+b.matAgg[k].mass.toFixed(1)+' kg</td><td class="num">$'+b.matAgg[k].cost.toFixed(0)+'</td></tr>'; }).join("");
+  openModal('<h3>Bill of materials — '+body.name+'</h3>'+
+    '<p class="hint" style="margin:.1rem 0 .3rem">Servo class chosen by each joint&rsquo;s estimated torque; material cost by mass. Estimates for planning.</p>'+
+    '<table class="bom"><thead><tr><th>Servo class</th><th class="num">Qty</th><th class="num">Subtotal</th></tr></thead><tbody>'+svRows+'</tbody></table>'+
+    '<table class="bom"><thead><tr><th>Material</th><th class="num">Links</th><th class="num">Mass</th><th class="num">Subtotal</th></tr></thead><tbody>'+matRows+'</tbody></table>'+
+    '<div class="vrow"><span>Total mass</span><b>'+b.totalMass.toFixed(1)+' kg</b></div>'+
+    '<div class="vrow"><span>Servos</span><b>'+b.joints.length+'</b></div>'+
+    '<div class="vrow"><span>Estimated build cost</span><b>$'+b.totalCost.toFixed(0)+'</b></div>'+
+    '<button class="btn ghost" id="bom-csv" style="margin-top:.7rem;padding:.5rem .9rem">Download CSV</button>');
+  document.getElementById("bom-csv").addEventListener("click",function(){ download(body.name+"-bom.csv", bomCsv(b), "text/csv"); });
+  speak("Bill of materials ready. "+b.joints.length+" servos, total mass "+b.totalMass.toFixed(0)+" kilograms, estimated build cost "+Math.round(b.totalCost)+" dollars.");
+  return b;
+}
+/* multi-agent design review (mirrors robot_agi/orchestration sub-agents) */
+function agentReview(){
+  if(!body) return [];
+  var s=bodyStats(body), tq=jointTorques(), bom=billOfMaterials(), cg=computeCoG(), col=selfCollisions().length;
+  var ends=[]; walkTree(body.root,function(n){ if(n.link&&!n.children.length) ends.push(n.name); });
+  var peak=0,worst=""; Object.keys(tq).forEach(function(k){ if(tq[k]>peak){peak=tq[k];worst=k;} });
+  var over=Object.keys(tq).filter(function(k){return tq[k]>servoRating;}).length;
+  var hasHead=false; walkTree(body.root,function(n){ if(/head/.test(n.name)) hasHead=true; });
+  var rep=[
+    {agent:"Kinematics", ok:s.dof>0, find:[s.dof+" DOF across "+s.parts+" links", ends.length+" end-effector"+(ends.length===1?"":"s")+(ends.length?"; reach "+reachOf(ends[0]).toFixed(2)+" m":"")]},
+    {agent:"Structural", ok:over===0, find:["Peak torque "+peak.toFixed(1)+" N·m at "+(worst||"n/a"), over?(over+" joint(s) over the "+servoRating+" N·m rating — upsize actuators"):"All joints within the "+servoRating+" N·m rating"]},
+    {agent:"Material", ok:true, find:["Total mass "+bom.totalMass.toFixed(1)+" kg", Object.keys(bom.matAgg).map(function(m){return bom.matAgg[m].count+"× "+m;}).join(", ")]},
+    {agent:"Planning", ok:(cg&&cg.balanced)&&col===0, find:[(cg?(cg.balanced?"Statically balanced over the support polygon":"Unbalanced — CoG outside support; widen stance"):"No support data"), col?(col+" self-collision(s) — adjust geometry"):"No self-collisions"]},
+    {agent:"Sensors", ok:true, find:[hasHead?"Head present — mount cameras / IMU there":"Headless — add a sensor mast", "Estimated build cost $"+bom.totalCost.toFixed(0)]}
+  ];
+  var pass=rep.filter(function(r){return r.ok;}).length;
+  openModal('<h3>Agent design review</h3>'+
+    '<p class="hint" style="margin:.1rem 0 .4rem">An in-page orchestrator dispatches to specialist sub-agents (the LLM-driven versions live in <code>robot_agi/orchestration</code>). '+pass+' of '+rep.length+' checks passed.</p>'+
+    rep.map(function(r){ var c=r.ok?"var(--ok)":"var(--danger)";
+      return '<div class="agent"><div class="ah"><span class="dot" style="background:'+c+'"></span>'+r.agent+' agent <span style="margin-left:auto;color:'+c+';font-size:.78rem">'+(r.ok?"pass":"attention")+'</span></div><ul>'+r.find.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul></div>'; }).join(""));
+  speak("Agent review complete. "+pass+" of "+rep.length+" checks passed. "+(cg&&cg.balanced?"The design is balanced":"The design is unbalanced")+(over?" and "+over+" joints are over the servo rating.":"."));
+  return rep;
+}
+
+/* ---- Voice: Google bidirectional (Web Speech) + optional Gemini ---- */
+var voiceState={listening:false, speak:true, gemini:false, key:""}, recog=null;
+function setVoiceStatus(t){ var el=document.getElementById("voice-status"); if(el) el.textContent=t; }
+function setShow(v){ var s=document.getElementById("show"); if(s) s.value=v; highlight=v; draw(); }
+function speak(t){
+  if(!voiceState.speak || !t) return;
+  if(!("speechSynthesis" in window)) return;
+  try{ window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(t); u.rate=1.03; u.pitch=1.0; u.lang="en-US";
+    var vs=window.speechSynthesis.getVoices()||[]; var g=vs.filter(function(v){return /google/i.test(v.name);})[0]; if(g) u.voice=g;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+/* map a phrase to a studio action; returns a spoken confirmation, or null if unrecognised */
+function voiceDo(raw){
+  if(!raw) return null;
+  var t=raw.toLowerCase().trim();
+  function has(){ for(var i=0;i<arguments.length;i++) if(t.indexOf(arguments[i])>=0) return true; return false; }
+  // Action commands are matched first, so "stop the quadruped" stops instead of rebuilding the preset.
+  if(has("walk")){ document.getElementById("anim").value="walk"; mode="walk"; setPlaying(true); return "Walking."; }
+  if(has("wave")){ document.getElementById("anim").value="wave"; mode="wave"; setPlaying(true); return "Waving."; }
+  if(has("stop","halt","freeze","pause")){ stopAllMotion(); draw(); return "Stopped."; }
+  if(has("grasp","grab","close the hand","close hand")){ startGrasp(); return "Grasping."; }
+  if(has("release","open the hand","open hand","let go")){ releaseGrasp(); return "Released."; }
+  if(has("drop","fall","gravity")){ startDrop(); return "Running the drop test."; }
+  if(has("validate","analyse","analyze","check it","run checks")){ validate();
+    var cg=computeCoG(), tq=jointTorques(), peak=0; Object.keys(tq).forEach(function(k){ if(tq[k]>peak)peak=tq[k]; });
+    var col=selfCollisions().length;
+    return "Validation complete. "+(cg&&cg.balanced?"Balanced":"Unbalanced")+". Peak torque "+peak.toFixed(0)+" newton metres. "+col+" self collision"+(col===1?"":"s")+"."; }
+  if(has("torque")){ setShow("torque"); return "Showing joint torque."; }
+  if(has("collision","collide")){ setShow("collide"); return "Showing collisions."; }
+  if(has("servo")){ setShow("servos"); return "Showing servos."; }
+  if(has("wiring","wire")){ setShow("wiring"); return "Showing wiring."; }
+  if(has("legs")){ setShow("legs"); return "Showing legs."; }
+  if(has("torso")){ setShow("torso"); return "Showing the torso."; }
+  if(has("hands")){ setShow("hands"); return "Showing hands."; }
+  if(has("fingers")){ setShow("fingers"); return "Showing fingers."; }
+  if(has("feet","toes")){ setShow("feet"); return "Showing feet and toes."; }
+  if(has("whole","everything","show all","entire")){ setShow("all"); return "Showing the whole body."; }
+  if(has("add an arm","add arm","another arm")){ addLimb("arm"); return "Added an arm."; }
+  if(has("add a leg","add leg","another leg")){ addLimb("leg"); return "Added a leg."; }
+  if(has("keyframe","capture pose")){ captureKeyframe(); return "Keyframe captured."; }
+  if(has("play timeline","play motion","play the timeline")){ timelinePlay(); return "Playing the timeline."; }
+  if(has("ros bundle","ros package","export ros","mesh bundle","gazebo")){ return exportRosBundle(); }
+  if(has("bill of materials","parts list","b o m","cost","how much")){ showBOM(); return ""; }
+  if(has("agent review","run the agents","design review","review the design","orchestrat")){ agentReview(); return ""; }
+  if(has("urdf")){ if(body)download(body.name+".urdf",toUrdf(body),"application/xml"); return "Downloading the URDF."; }
+  if(has("status","how many","stats","describe","what is this")){ var s=bodyStats(body);
+    return (body.name||"The robot")+" has "+s.parts+" parts, "+s.dof+" degrees of freedom, weighs "+s.mass.toFixed(0)+" kilograms, and stands "+s.height.toFixed(2)+" metres tall."; }
+  // Building replaces the current design, so it needs an explicit build intent (not a bare noun in another command).
+  if(has("build","make","create","assemble","switch to","load the","new ","spawn","generate")){
+    if(has("quadruped","four leg","four-leg","dog")){ applyPreset(PRESETS[3]); return "Building a quadruped."; }
+    if(has("gripper","arm bot","robot arm","robotic arm")){ applyPreset(PRESETS[4]); return "Building a gripper arm."; }
+    if(has("rover","wheel","mobile")){ applyPreset(PRESETS[1]); return "Building a wheeled rover."; }
+    if(has("exo","exoskeleton","heavy")){ applyPreset(PRESETS[2]); return "Building an exoskeleton."; }
+    if(has("humanoid","human","person")){ applyPreset(PRESETS[0]); return "Building a humanoid."; }
+    document.getElementById("brief").value=raw; build(); return "Building from your description.";
+  }
+  return null;
+}
+function askGemini(text){
+  if(!voiceState.key){ speak("Set a Gemini API key first."); setVoiceStatus("No Gemini key set."); return; }
+  setVoiceStatus("Gemini is thinking…");
+  var sys="You control a browser humanoid-robot studio. Always reply in strict JSON only: "+
+    '{"say":"one short spoken sentence","action":"<one command or empty>"}. '+
+    "Valid actions: build quadruped, build gripper arm, build rover, build exoskeleton, build humanoid, walk, wave, stop, grasp, release, drop test, validate, show torque, show collisions, show servos, add arm, add leg, status. "+
+    "If the user is just chatting, fill say and leave action empty.";
+  fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(voiceState.key),{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ system_instruction:{parts:[{text:sys}]}, contents:[{role:"user",parts:[{text:text}]}], generationConfig:{temperature:0.3, responseMimeType:"application/json"} })
+  }).then(function(r){ return r.json(); }).then(function(j){
+    if(j.error){ throw new Error(j.error.message||"API error"); }
+    var parts=(((j.candidates||[])[0]||{}).content||{}).parts||[]; var txt=parts[0]?parts[0].text:"";
+    var obj; try{ obj=JSON.parse(txt); }catch(e){ obj={say:txt||"Sorry, I could not parse that."}; }
+    if(obj.action){ voiceDo(obj.action); }
+    speak(obj.say||"Done."); setVoiceStatus("Gemini: "+(obj.say||"(no reply)"));
+  }).catch(function(e){ speak("Gemini request failed."); setVoiceStatus("Gemini error: "+e.message+" — needs network access and a valid key (the hosted preview may block it)."); });
+}
+function handleUtterance(text){
+  if(!text) return;
+  setVoiceStatus("Heard: “"+text+"”");
+  var say=voiceDo(text);
+  if(say!==null){ speak(say); }
+  else if(voiceState.gemini && voiceState.key){ askGemini(text); }
+  else { speak("I did not catch a command. Try: build a quadruped, walk, grasp, or validate."); setVoiceStatus("Unrecognised: “"+text+"” — enable Gemini for free-form speech."); }
+}
+function voiceSupported(){ return ("webkitSpeechRecognition" in window)||("SpeechRecognition" in window); }
+function startListen(){
+  if(!voiceSupported()){ setVoiceStatus("Speech recognition is not available here. Open the file directly in Chrome for the mic; typed commands and spoken replies still work."); return; }
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recog=new SR(); recog.lang="en-US"; recog.continuous=true; recog.interimResults=false;
+  recog.onresult=function(e){ var r=e.results[e.results.length-1]; if(r.isFinal) handleUtterance(r[0].transcript); };
+  recog.onerror=function(e){ setVoiceStatus("Microphone error: "+e.error+(e.error==="not-allowed"?" — allow mic access (blocked in the sandboxed preview; open the file directly).":"")); stopListen(); };
+  recog.onend=function(){ if(voiceState.listening){ try{ recog.start(); }catch(e){} } };
+  try{ recog.start(); voiceState.listening=true; var m=document.getElementById("mic"); if(m) m.textContent="🎤 Stop"; setVoiceStatus("Listening — say a command."); }
+  catch(e){ setVoiceStatus("Could not start the mic: "+e.message); }
+}
+function stopListen(){ voiceState.listening=false; if(recog){ try{ recog.stop(); }catch(e){} } var m=document.getElementById("mic"); if(m) m.textContent="🎤 Listen"; }
+function toggleListen(){ if(voiceState.listening) stopListen(); else startListen(); }
+
 /* ---- UI ---- */
 function build(){ stopAllMotion(); keyframes=[]; body=buildBody(document.getElementById("brief").value); selName=null; indexNodes(); renderStats(); renderTree(); renderEditor(); renderTimeline(); draw(); }
 function setPlaying(on){
   playing=on; document.getElementById("play").textContent = on? "⏸ Pause":"▶ Play";
-  if(on){ if(graspRaf){cancelAnimationFrame(graspRaf);graspRaf=null;graspState=null;} if(tlRaf){cancelAnimationFrame(tlRaf);tlRaf=null;tlPlaying=false;} t0=performance.now(); loop(); } else if(rafId){ cancelAnimationFrame(rafId); draw(); }
+  if(on){ if(graspRaf){cancelAnimationFrame(graspRaf);graspRaf=null;graspState=null;} if(tlRaf){cancelAnimationFrame(tlRaf);tlRaf=null;tlPlaying=false;} if(simRaf){cancelAnimationFrame(simRaf);simRaf=null;} simState=null; worldRot=I3; worldDrop=0; t0=performance.now(); loop(); } else if(rafId){ cancelAnimationFrame(rafId); draw(); }
 }
 document.getElementById("build").addEventListener("click",build);
 document.getElementById("brief").addEventListener("keydown",function(e){if(e.key==="Enter")build();});
@@ -945,6 +1401,21 @@ document.getElementById("kf-cap").addEventListener("click",captureKeyframe);
 document.getElementById("kf-play").addEventListener("click",timelinePlay);
 document.getElementById("kf-clear").addEventListener("click",clearKeyframes);
 document.getElementById("tl-scrub").addEventListener("input",function(e){ tlPlaying=false; if(tlRaf){cancelAnimationFrame(tlRaf);tlRaf=null;} applyTimelineFrac((+e.target.value)/1000); });
+document.getElementById("drop").addEventListener("click",startDrop);
+document.getElementById("validate").addEventListener("click",validate);
+document.getElementById("g-rating").addEventListener("input",function(e){ servoRating=+e.target.value; document.getElementById("v-rating").textContent=servoRating+" N·m"; if(highlight==="torque")draw(); });
+document.getElementById("mic").addEventListener("click",toggleListen);
+document.getElementById("speak-on").addEventListener("change",function(e){ voiceState.speak=e.target.checked; if(!voiceState.speak&&"speechSynthesis" in window) window.speechSynthesis.cancel(); });
+document.getElementById("voice-send").addEventListener("click",function(){ var i=document.getElementById("voice-text"); if(i.value.trim()){ handleUtterance(i.value.trim()); i.value=""; } });
+document.getElementById("voice-text").addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.value.trim()){ handleUtterance(e.target.value.trim()); e.target.value=""; } });
+document.getElementById("gem-on").addEventListener("change",function(e){ voiceState.gemini=e.target.checked; });
+document.getElementById("gem-key").addEventListener("input",function(e){ voiceState.key=e.target.value.trim(); try{ localStorage.setItem("humanoid.gemkey", voiceState.key); }catch(err){} });
+(function(){ try{ var k=localStorage.getItem("humanoid.gemkey"); if(k){ document.getElementById("gem-key").value=k; voiceState.key=k; } }catch(e){} })();
+document.getElementById("ros-bundle").addEventListener("click",exportRosBundle);
+document.getElementById("bom-btn").addEventListener("click",showBOM);
+document.getElementById("agent-btn").addEventListener("click",agentReview);
+document.getElementById("modal-close").addEventListener("click",closeModal);
+document.getElementById("modal").addEventListener("click",function(e){ if(e.target===this) closeModal(); });
 document.getElementById("cog").addEventListener("change",function(e){ showCoG=e.target.checked; draw(); });
 document.getElementById("pose").addEventListener("input",function(){ draw(); renderStats(); });
 ["spin","zoom"].forEach(function(id){document.getElementById(id).addEventListener("input",draw);});
