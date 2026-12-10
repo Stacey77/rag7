@@ -1,0 +1,126 @@
+<meta charset="utf-8">
+<title>Nova App Exchange</title>
+<meta name="claude:search" content="A storefront for a studio's catalog of AI and business apps. Browse apps by category, search, filter by live, beta or prototype, try the ones with demos and book a call about any of them. Looks like a printed product catalog with a block chart of categories on top; similar to an app marketplace or software directory.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion-leaning work: a studio's public storefront that must sell and be scanned
+   IDEA a printed product catalog: a category index block at the front, numbered listings behind
+   PICTURE the category block chart: nine blocks sized by how many apps each holds, each one a filter
+   COLOUR white, black, concrete #d8d8d4 blocks, safety yellow #ffe600 for live apps and the main call to action
+   TYPE Hanken Grotesk 600 display + Hanken Grotesk text
+   LAYOUT laptop: title and offer across the top, block chart full width, then filters and a three-column catalog; phone: title, blocks two per row, one-column catalog */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111110,#f2f2ee);--mut:light-dark(#5d5d58,#a9a9a2);--pl:light-dark(#efefec,#242422);--con:light-dark(#d8d8d4,#3a3a37);--line:light-dark(#c9c9c4,#454541);--y:#ffe600;--yi:#111110}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 40px;align-items:end;margin-bottom:24px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+h1{font-size:clamp(36px,5.5vw,60px);line-height:1.02;letter-spacing:-.025em;margin:0;font-weight:600}
+.hero p{margin:0;color:var(--mut);font-size:17px;max-width:52ch}
+.cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 16px;border-radius:6px;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.y{background:var(--y);color:var(--yi);border-color:var(--yi)}
+.btn.s{font-size:14px;padding:6px 11px;min-height:36px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.blk:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.blocks{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.blk{font:inherit;text-align:left;border:0;cursor:pointer;background:var(--con);color:var(--ink);padding:12px;border-radius:4px;min-height:120px;min-width:96px;display:flex;flex-direction:column;justify-content:space-between;flex-basis:0}
+.blk b{font-size:clamp(28px,3.5vw,44px);font-weight:600;letter-spacing:-.02em;line-height:1}
+.blk span{font-size:13px;line-height:1.25;font-weight:500}
+.blk:hover{background:color-mix(in srgb,var(--ink) 12%,var(--con))}
+.blk[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:760px){.blk{flex-basis:calc(50% - 2px)!important;flex-grow:1!important;min-height:92px}}
+.cap{font-size:13px;color:var(--mut);margin:0 0 28px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:16px}
+.filters>div{flex:1 1 220px}.filters .seg{flex:0 1 auto}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+input,select{font:inherit;font-size:16px;width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.seg{display:flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;border:0;background:var(--bg);color:var(--ink);padding:9px 14px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.count{font-size:14px;color:var(--mut);margin-bottom:10px}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.app{border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.app.live{border:2px solid var(--ink);box-shadow:inset 0 5px 0 var(--y)}
+.app h3{margin:0;font-size:18px;line-height:1.25;font-weight:600}
+.app p{margin:0;font-size:15px;color:var(--mut);flex:1}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:1px 9px;color:var(--mut);white-space:nowrap}
+.pill.live{background:var(--y);color:var(--yi);border-color:var(--yi)}.pill.beta{border-color:var(--ink);color:var(--ink)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.more{margin:20px 0 0}
+.offers{background:var(--ink);color:var(--bg)}
+.offers h2{font-size:clamp(28px,3.5vw,40px);letter-spacing:-.02em;line-height:1.05;margin:0 0 8px;font-weight:600}
+.offers .lede{color:color-mix(in srgb,var(--bg) 70%,var(--ink));margin:0 0 20px;max-width:60ch}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;background:color-mix(in srgb,var(--bg) 25%,var(--ink))}
+.tier{background:var(--ink);padding:20px;display:flex;flex-direction:column;gap:6px}
+.tier .p{font-size:36px;font-weight:600;letter-spacing:-.02em}.tier .p small{font-size:15px;font-weight:400;opacity:.75}
+.tier ul{margin:4px 0 12px;padding-left:18px}.tier a{margin-top:auto;align-self:flex-start}
+.tier .btn{background:var(--ink);color:var(--bg);border-color:var(--bg)}.tier .btn.y{background:var(--y);color:var(--yi);border-color:var(--y)}
+footer{font-size:14px;color:var(--mut)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+footer a{color:var(--ink)}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:24px}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="hero">
+    <div><h1>Nova Digitus App Exchange</h1></div>
+    <div><p>AI tools for engineering firms, operators and small businesses. Try a demo, then book a call and we'll fit it to your team.</p>
+      <div class="cta"><a class="btn y" href="https://cal.com/stacey-williams-5enqex/discovery-call">Book a discovery call</a><a class="btn" href="#offers">See plans</a></div></div>
+  </div>
+  <div class="blocks" id="blocks" aria-label="Filter by category"></div>
+  <p class="cap" id="cap">Block size shows how many apps are in each category. Tap one to filter.</p>
+
+  <div class="filters">
+    <div><label for="q">Search</label><input id="q" type="search" placeholder="Try “handoff”, “security”, “trading”"></div>
+    <div class="seg" role="group" aria-label="Status" id="seg"></div>
+  </div>
+  <div class="count" id="count">Loading the catalog…</div>
+  <div class="cat" id="cat"></div>
+  <div class="more" id="more"></div>
+</div></section>
+
+<section class="band offers" id="offers"><div class="wrap">
+  <h2>From demo to running in your business</h2>
+  <p class="lede">Every app on this page can be fitted to your data and your team. Most clients start with a strategy session.</p>
+  <div class="tiers">
+    <div class="tier"><b>Strategy session</b><div class="p">$497 <small>one time</small></div><ul><li>90 minutes on one workflow</li><li>Which app fits, and what it would take</li><li>Written plan you keep</li></ul><a class="btn" href="https://cal.com/stacey-williams-5enqex/discovery-call?plan=strategy">Book a session</a></div>
+    <div class="tier"><b>Pilot</b><div class="p">$4,500 <small>30 days</small></div><ul><li>One app set up on your real work</li><li>Weekly check-ins</li><li>Results review at day 30</li></ul><a class="btn y" href="https://cal.com/stacey-williams-5enqex/discovery-call?plan=pilot">Start a pilot</a></div>
+    <div class="tier"><b>Ongoing</b><div class="p">$2,000 <small>per month</small></div><ul><li>Hosting, updates and support</li><li>New features as you grow</li><li>Monthly report</li></ul><a class="btn" href="https://cal.com/stacey-williams-5enqex/discovery-call?plan=ongoing">Talk to us</a></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap"><span>Nova Digitus Designs · AI apps and automation</span><span>Book a call: <a href="https://cal.com/stacey-williams-5enqex/discovery-call">cal.com/stacey-williams-5enqex/discovery-call</a></span></div></footer>
+
+<script>
+{
+const BOOK="https://cal.com/stacey-williams-5enqex/discovery-call";
+const ST=[["all","All"],["live","Live"],["beta","Beta"],["prototype","Prototype"]];
+const SHORT={"AI Platforms & Agent Builders":"AI platforms & agents","Business Operations & Automation":"Operations & automation","IT, Security & Cloud":"IT, security & cloud","Wealth, Credit & Real Estate":"Wealth, credit & real estate","Engineering & Field Systems":"Engineering & field","Sales & Marketing":"Sales & marketing","Culture, Heritage & Spirit":"Culture & heritage","Creative, Media & Entertainment":"Creative & media","Health & Wellbeing":"Health & wellbeing"};
+let APPS=[],cat="",st="all",q="",shown=24;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safe=u=>/^https:\/\//.test(u||"")?u:"";
+function blocks(){const c={};APPS.forEach(a=>c[a.c]=(c[a.c]||0)+1);const cats=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+  $("#blocks").innerHTML=cats.map(([k,n])=>`<button class="blk" style="flex-grow:${n};flex-basis:${n*5}px" aria-pressed="${k===cat}" data-cat="${esc(k)}"><b>${n}</b><span>${esc(SHORT[k]||k)}</span></button>`).join("")}
+function seg(){$("#seg").innerHTML=ST.map(([k,l])=>`<button data-st="${k}" aria-pressed="${k===st}">${l}</button>`).join("")}
+function list(){const t=q.toLowerCase();
+  const L=APPS.filter(a=>(!cat||a.c===cat)&&(st==="all"||a.s===st)&&(!t||(a.n+" "+a.t+" "+a.c).toLowerCase().includes(t)));
+  $("#count").textContent=`${L.length} app${L.length===1?"":"s"}${cat?" in "+(SHORT[cat]||cat):""}${st!=="all"?" · "+st:""}${t?` matching “${q}”`:""}`;
+  $("#cat").innerHTML=L.slice(0,shown).map(a=>`<article class="app ${a.s==="live"?"live":""}"><div class="meta"><span class="pill ${esc(a.s)}">${a.s==="live"?"Live":a.s==="beta"?"Beta":"Prototype"}</span><span class="pill">${esc(SHORT[a.c]||a.c)}</span></div><h3>${esc(a.n)}</h3><p>${esc(a.t)}</p><div class="acts">${safe(a.u)?`<a class="btn s" href="${esc(a.u)}">Try it</a>`:""}<a class="btn s ${safe(a.u)?"":"y"}" href="${BOOK}?app=${encodeURIComponent(a.n)}">${safe(a.u)?"Book a demo":"Request access"}</a></div></article>`).join("")||`<div class="empty">No apps match. <button class="btn s" data-reset>Clear filters</button></div>`;
+  $("#more").innerHTML=L.length>shown?`<button class="btn" data-more>Show ${Math.min(24,L.length-shown)} more of ${L.length-shown}</button>`:""}
+function render(){blocks();seg();list()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-cat],[data-st],[data-more],[data-reset]");if(!b)return;
+  if(b.dataset.cat!=null){cat=cat===b.dataset.cat?"":b.dataset.cat;shown=24}
+  if(b.dataset.st)st=b.dataset.st;
+  if(b.hasAttribute("data-more"))shown+=24;
+  if(b.hasAttribute("data-reset")){cat="";st="all";q="";$("#q").value=""}
+  render()});
+$("#q").addEventListener("input",e=>{q=e.target.value.trim();shown=24;list()});
+fetch("apps.json").then(r=>r.json()).then(d=>{APPS=Array.isArray(d)?d:[];render()}).catch(()=>{$("#count").textContent="The catalog couldn't load. Refresh to try again."});
+}
+</script>

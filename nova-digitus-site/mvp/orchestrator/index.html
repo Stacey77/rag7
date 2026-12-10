@@ -1,0 +1,219 @@
+<meta charset="utf-8">
+<title>Engineering Orchestrator</title>
+<meta name="claude:search" content="A project coordination tool for engineering firms. Lay out a project's tasks by discipline and dependency, see which handoffs are ready, which work is blocked or overdue, and who owns what. Looks like a printed flow chart with discipline lanes and task chips; similar to a lightweight Jira or Monday board built around handoffs.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a coordination tool a project lead checks every morning
+   IDEA an engineering flow sheet: discipline lanes left to right in dependency order, a stamp on each sheet's status
+   PICTURE the handoff map: lanes by discipline, task chips placed by dependency step, blocked chips in red, ready handoffs in yellow
+   COLOUR white, black, concrete #d8d8d4 planes, safety yellow #ffe600 for ready handoffs, signal red #d7301f for blocked
+   TYPE Hanken Grotesk 600 display + Hanken Grotesk text
+   LAYOUT laptop: title row with project picker, status counts, then the full-width map; phone: counts, then map scrolls sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111110,#f2f2ee);--mut:light-dark(#5d5d58,#a9a9a2);--pl:light-dark(#efefec,#242422);--con:light-dark(#d8d8d4,#3a3a37);--line:light-dark(#c9c9c4,#454541);--y:#ffe600;--yi:#111110;--r:light-dark(#d7301f,#ff6a55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{border-bottom:1px solid var(--line);padding-block:14px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer;min-height:40px}
+nav button[aria-current=true]{background:var(--ink);color:var(--bg)}
+nav button:hover{background:var(--pl)}nav button[aria-current=true]:hover{background:var(--ink)}
+.mode{font-size:13px;color:var(--mut);white-space:nowrap}
+.btn{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:9px 14px;border-radius:6px;cursor:pointer;min-height:42px}
+.btn.y{background:var(--y);color:var(--yi);border-color:var(--yi)}
+.btn.s{font-size:13px;padding:5px 9px;min-height:32px;font-weight:500}
+a.btn{text-decoration:none;display:inline-block;text-align:center}
+.btn:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;font-weight:600}
+.lede{color:var(--mut);margin:0 0 16px;max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.bar select{max-width:340px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:1px;background:var(--con);border:1px solid var(--con);margin-bottom:20px}
+.kpi{background:var(--bg);padding:12px 14px}.kpi b{display:block;font-size:26px;font-weight:600;letter-spacing:-.02em}.kpi span{font-size:13px;color:var(--mut)}
+.kpi.bl b{color:var(--r)}.kpi.rd{background:color-mix(in srgb,var(--y) 35%,var(--bg))}
+.mapw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.map{display:grid;min-width:max-content}
+.lane{display:contents}
+.ln{position:sticky;left:0;background:var(--pl);padding:10px 12px;font-weight:600;font-size:14px;border-bottom:1px solid var(--con);z-index:1;width:130px}
+.cell{padding:8px;border-bottom:1px solid var(--con);border-left:1px dashed var(--con);display:flex;flex-direction:column;gap:6px;width:210px}
+.hd{font-size:13px;color:var(--mut);padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.chip{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--bg);cursor:pointer;text-align:left;font:inherit;color:var(--ink);width:100%}
+.chip b{display:block;font-size:14px;font-weight:600;line-height:1.3}.chip span{font-size:12px;color:var(--mut)}
+.chip.done{background:var(--pl);color:var(--mut)}.chip.done b{text-decoration:line-through;text-decoration-thickness:1px}
+.chip.doing{border:2px solid var(--ink)}
+.chip.blocked,.chip.knock{border:2px solid var(--r)}.chip.blocked b::before{content:"Blocked · ";color:var(--r)}
+.chip.knock span::after{content:" · waiting on blocked work";color:var(--r)}
+.chip.ready{background:var(--y);color:var(--yi);border-color:var(--yi)}.chip.ready span{color:var(--yi)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin:10px 0 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+input,select{font:inherit;font-size:16px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+select[multiple]{min-height:110px}
+.list{display:grid;gap:10px}
+.item{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.item.hl{border-left:6px solid var(--y)}.item.bad{border-left:6px solid var(--r)}
+.note-s{font-size:13px;color:var(--mut)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--con)}.tbl th{font-size:13px;color:var(--mut);font-weight:500}
+.num{font-variant-numeric:tabular-nums;text-align:right!important;white-space:nowrap}
+.load{display:flex;gap:2px}.load i{width:12px;height:12px;border-radius:2px;background:var(--con)}.load i.on{background:var(--ink)}.load i.bl{background:var(--r)}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:28px;max-width:640px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.plan{border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.plan.hl{border:2px solid var(--ink);box-shadow:inset 0 6px 0 var(--y)}
+.price{font-size:36px;font-weight:600;letter-spacing:-.02em}.price small{font-size:15px;font-weight:400;color:var(--mut)}
+.plan ul{padding-left:18px;margin:4px 0 8px}.plan a{margin-top:auto}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:15px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 4px}.cell{width:180px}.ln{width:96px}}
+</style>
+
+<header class="band"><div class="wrap top">
+  <h1>Engineering Orchestrator</h1>
+  <nav id="nav"></nav>
+  <span class="mode" id="mode">Saved on this device</span>
+</div></header>
+<main class="band"><div class="wrap" id="view"></div></main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const TABS=[["map","Handoff map"],["queue","Today"],["team","Team"],["projects","Projects"],["plans","Plans"]];
+const ST=[["todo","To do"],["doing","In progress"],["blocked","Blocked"],["done","Done"]];
+const DISC=["Survey","Design","Structural","Electrical","Fabrication","Field","QA"];
+const COLS=["projects","tasks","people"];
+const BOOK="https://cal.com/stacey-williams-5enqex/discovery-call?app=Engineering%20Orchestrator";
+const S={projects:[],tasks:[],people:[]};
+let tab=location.hash.slice(1);if(!TABS.some(t=>t[0]===tab))tab="map";
+let pid="",editing=null;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rid=()=>Array.from({length:12},()=>"abcdefghijklmnopqrstuvwxyz0123456789"[Math.random()*36|0]).join("");
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const fmtD=s=>s?new Date(s+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric"}):"";
+function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
+
+const Store={db:null,
+  lsGet(c){try{return JSON.parse(localStorage.getItem("neo:"+c)||"{}")}catch(e){return{}}},
+  lsSet(c,o){try{localStorage.setItem("neo:"+c,JSON.stringify(o))}catch(e){}},
+  startLocal(){COLS.forEach(c=>{S[c]=Object.values(this.lsGet(c))});render()},
+  startCloud(db){this.db=db;$("#mode").textContent="Connecting…";
+    const timer=setTimeout(()=>{$("#mode").textContent="Can't reach shared data yet"},10000);
+    COLS.forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache){clearTimeout(timer);$("#mode").textContent="Shared workspace"}render()},()=>{clearTimeout(timer);$("#mode").textContent="Shared data unavailable"}))},
+  async put(c,id,data){data={...data,id};if(this.db){try{await this.db.collection(c).doc(id).set(data)}catch(e){toast(e.code==="quota_exceeded"?"Storage is full":"Couldn't save: you may have view-only access")}}else{const o=this.lsGet(c);o[id]=data;this.lsSet(c,o);S[c]=Object.values(o);render()}},
+  async del(c,id){if(this.db){try{await this.db.collection(c).doc(id).delete()}catch(e){toast("Couldn't delete")}}else{const o=this.lsGet(c);delete o[id];this.lsSet(c,o);S[c]=Object.values(o);render()}}
+};
+
+/* Derived state: dependency depth, ready handoffs, knock-on blocks, overdue */
+function analyse(tasks){const by=Object.fromEntries(tasks.map(t=>[t.id,t]));const memo={};
+  const depth=t=>{if(memo[t.id]!=null)return memo[t.id];memo[t.id]=0;const ds=(t.deps||[]).map(d=>by[d]).filter(Boolean);return memo[t.id]=ds.length?1+Math.max(...ds.map(depth)):0};
+  const blockedUp=(t,seen=new Set())=>(t.deps||[]).some(d=>{const u=by[d];if(!u||seen.has(d))return false;seen.add(d);return u.status==="blocked"||blockedUp(u,seen)});
+  const td=today();
+  return tasks.map(t=>{const ds=(t.deps||[]).map(d=>by[d]).filter(Boolean);
+    const ready=t.status==="todo"&&ds.length>0&&ds.every(d=>d.status==="done");
+    const knock=t.status!=="done"&&t.status!=="blocked"&&blockedUp(t);
+    const overdue=t.status!=="done"&&t.due&&t.due<td;
+    return {...t,depth:depth(t),ready,knock,overdue,upstream:ds}})}
+const proj=()=>S.projects.find(p=>p.id===pid)||S.projects[0];
+const ptasks=()=>{const p=proj();return p?analyse(S.tasks.filter(t=>t.projectId===p.id)):[]};
+const person=id=>S.people.find(x=>x.id===id);
+
+function nav(){const all=analyse(S.tasks);const n=all.filter(t=>t.ready||t.status==="blocked"||t.overdue).length;
+  $("#nav").innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${k===tab}">${l}${k==="queue"&&n?` (${n})`:""}</button>`).join("")}
+function render(){if(!pid&&S.projects[0])pid=S.projects[0].id;nav();$("#view").innerHTML=({map,queue,team,projects,plans}[tab])()}
+
+function emptyState(){return `<div class="empty"><h2>Start your first project</h2><p class="lede">Create a project, add the people on it, then add tasks with the work each one waits on. The map shows every handoff that is ready and every piece of blocked work. Or load a sample bridge project to try it.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn y" data-tab="projects">Create a project</button><button class="btn" data-act="seed">Load sample project</button></div></div>`}
+
+function picker(){return `<div><label for="pp">Project</label><select id="pp">${S.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===proj()?.id?"selected":""}>${esc(p.name)}${p.client?" · "+esc(p.client):""}</option>`).join("")}</select></div>`}
+function kpis(T){const c=k=>T.filter(k).length;const done=c(t=>t.status==="done");
+  return `<div class="kpis"><div class="kpi"><b>${T.length?Math.round(done/T.length*100):0}%</b><span>Done · ${done} of ${T.length} tasks</span></div><div class="kpi rd"><b>${c(t=>t.ready)}</b><span>Handoffs ready</span></div><div class="kpi bl"><b>${c(t=>t.status==="blocked")}</b><span>Blocked · ${c(t=>t.knock)} waiting on them</span></div><div class="kpi"><b>${c(t=>t.overdue)}</b><span>Overdue</span></div></div>`}
+
+function map(){if(!S.projects.length)return emptyState();const T=ptasks();const p=proj();
+  const discs=DISC.filter(d=>T.some(t=>t.discipline===d)).concat([...new Set(T.map(t=>t.discipline))].filter(d=>d&&!DISC.includes(d)));
+  const steps=Math.max(1,...T.map(t=>t.depth+1));
+  const chip=t=>`<button class="chip ${t.status} ${t.ready?"ready":""} ${t.knock?"knock":""}" data-act="edit" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><span>${esc(person(t.owner)?.name||"Unassigned")}${t.due?" · "+fmtD(t.due):""}${t.overdue?" · overdue":""}${t.ready?" · ready to start":""}</span></button>`;
+  return `<div class="bar">${picker()}<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn y" data-act="newtask">Add task</button></div></div>
+  ${editing?taskForm(T):""}
+  ${kpis(T)}
+  <h2>${esc(p.name)}: who hands off to whom</h2>
+  ${T.length?`<div class="mapw"><div class="map" style="grid-template-columns:auto repeat(${steps},auto)"><div class="hd ln" style="background:var(--bg)">Discipline</div>${Array.from({length:steps},(_,i)=>`<div class="hd">Step ${i+1}</div>`).join("")}
+  ${discs.map(d=>`<div class="lane"><div class="ln">${esc(d)}</div>${Array.from({length:steps},(_,i)=>`<div class="cell">${T.filter(t=>t.discipline===d&&t.depth===i).map(chip).join("")}</div>`).join("")}</div>`).join("")}</div></div>
+  <div class="legend"><span><i style="background:var(--y);border-color:var(--yi)"></i>Ready to hand off</span><span><i style="border:2px solid var(--ink)"></i>In progress</span><span><i style="border:2px solid var(--r)"></i>Blocked or waiting on blocked work</span><span><i style="background:var(--pl)"></i>Done</span></div>`:`<p class="note-s">No tasks yet. Add the first one.</p>`}`}
+
+function taskForm(T){const t=editing==="new"?{status:"todo",deps:[],discipline:"Design"}:S.tasks.find(x=>x.id===editing)||{};
+  const others=T.filter(x=>x.id!==t.id);
+  return `<form class="panel" id="taskForm"><h2>${editing==="new"?"New task":"Edit task"}</h2><div class="grid2">
+  <div><label for="t_title">Task</label><input id="t_title" name="title" required value="${esc(t.title||"")}"></div>
+  <div><label for="t_disc">Discipline</label><input id="t_disc" name="discipline" list="discs" value="${esc(t.discipline||"")}"><datalist id="discs">${DISC.map(d=>`<option value="${d}">`).join("")}</datalist></div>
+  <div><label for="t_owner">Owner</label><select id="t_owner" name="owner"><option value="">Unassigned</option>${S.people.map(x=>`<option value="${esc(x.id)}" ${x.id===t.owner?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>
+  <div><label for="t_status">Status</label><select id="t_status" name="status">${ST.map(([k,l])=>`<option value="${k}" ${k===t.status?"selected":""}>${l}</option>`).join("")}</select></div>
+  <div><label for="t_due">Due</label><input id="t_due" name="due" type="date" value="${esc(t.due||"")}"></div>
+  <div><label for="t_reason">If blocked, why</label><input id="t_reason" name="reason" value="${esc(t.reason||"")}"></div>
+  </div><div style="margin-top:12px"><label for="t_deps">Waits on (hold Ctrl or Cmd to pick several)</label><select id="t_deps" name="deps" multiple>${others.map(o=>`<option value="${esc(o.id)}" ${(t.deps||[]).includes(o.id)?"selected":""}>${esc(o.title)}</option>`).join("")}</select></div>
+  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn y">Save task</button><button class="btn" type="button" data-act="cancel">Cancel</button>${editing!=="new"?`<button class="btn" type="button" data-act="deltask" data-id="${esc(t.id)}">Delete</button>`:""}</div></form>`}
+
+function queue(){if(!S.projects.length)return emptyState();const T=analyse(S.tasks);const pn=id=>S.projects.find(p=>p.id===id)?.name||"";
+  const row=(t,cls,why,act)=>`<div class="item ${cls}"><div><b>${esc(t.title)}</b> <span class="note-s">${esc(pn(t.projectId))} · ${esc(t.discipline||"")}</span><div class="note-s">${why}</div></div><div>${act}</div></div>`;
+  const ready=T.filter(t=>t.ready),bl=T.filter(t=>t.status==="blocked"),od=T.filter(t=>t.overdue&&t.status!=="blocked");
+  return `<h2>Today</h2><p class="lede">Every project's handoffs that can start now, work that is stuck, and work that is late.</p>
+  <h2 style="font-size:19px">Ready to hand off · ${ready.length}</h2><div class="list">${ready.map(t=>row(t,"hl",`${esc(person(t.owner)?.name||"Unassigned")} can start: ${t.upstream.map(u=>esc(u.title)).join(", ")} is done`,`<button class="btn s y" data-act="start" data-id="${esc(t.id)}">Start</button>`)).join("")||`<p class="note-s">No handoffs waiting.</p>`}</div>
+  <h2 style="font-size:19px;margin-top:20px">Blocked · ${bl.length}</h2><div class="list">${bl.map(t=>{const down=T.filter(x=>x.knock&&(x.deps||[]).includes(t.id)).length;return row(t,"bad",`${esc(t.reason||"No reason given")}${down?` · holding up ${down} task${down>1?"s":""}`:""} · ${esc(person(t.owner)?.name||"Unassigned")}`,`<button class="btn s" data-act="unblock" data-id="${esc(t.id)}">Unblock</button>`)}).join("")||`<p class="note-s">Nothing blocked.</p>`}</div>
+  <h2 style="font-size:19px;margin-top:20px">Overdue · ${od.length}</h2><div class="list">${od.map(t=>row(t,"",`Due ${fmtD(t.due)} · ${esc(person(t.owner)?.name||"Unassigned")}`,`<button class="btn s" data-act="done" data-id="${esc(t.id)}">Mark done</button>`)).join("")||`<p class="note-s">Nothing overdue.</p>`}</div>`}
+
+function team(){const T=analyse(S.tasks);
+  return `<h2>Team</h2><p class="lede">Open work per person. Each square is one open task; red squares are blocked.</p>
+  <form class="panel" id="personForm"><div class="grid2"><div><label for="p_name">Name</label><input id="p_name" name="name" required></div><div><label for="p_role">Role</label><input id="p_role" name="role"></div><div><label for="p_disc">Discipline</label><input id="p_disc" name="discipline" list="discs2"><datalist id="discs2">${DISC.map(d=>`<option value="${d}">`).join("")}</datalist></div></div><button class="btn y" style="margin-top:12px">Add person</button></form>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Person</th><th>Discipline</th><th>Open work</th><th class="num">Ready</th><th class="num">Late</th><th></th></tr></thead><tbody>${S.people.map(x=>{const mine=T.filter(t=>t.owner===x.id&&t.status!=="done");return `<tr><td><b>${esc(x.name)}</b><div class="note-s">${esc(x.role||"")}</div></td><td>${esc(x.discipline||"")}</td><td><div class="load">${mine.map(t=>`<i class="${t.status==="blocked"?"bl":"on"}" title="${esc(t.title)}"></i>`).join("")||`<span class="note-s">None</span>`}</div></td><td class="num">${mine.filter(t=>t.ready).length}</td><td class="num">${mine.filter(t=>t.overdue).length}</td><td><button class="btn s" data-act="delperson" data-id="${esc(x.id)}">Remove</button></td></tr>`}).join("")||`<tr><td colspan="6" class="note-s">No people yet.</td></tr>`}</tbody></table></div>`}
+
+function projects(){return `<h2>Projects</h2><form class="panel" id="projForm"><div class="grid2"><div><label for="j_name">Project name</label><input id="j_name" name="name" required></div><div><label for="j_client">Client</label><input id="j_client" name="client"></div><div><label for="j_due">Target date</label><input id="j_due" name="due" type="date"></div></div><button class="btn y" style="margin-top:12px">Create project</button></form>
+  <div class="list">${S.projects.map(p=>{const T=analyse(S.tasks.filter(t=>t.projectId===p.id));const d=T.filter(t=>t.status==="done").length;return `<div class="item ${T.some(t=>t.status==="blocked")?"bad":""}"><div><b>${esc(p.name)}</b>${p.sample?` <span class="note-s">Sample</span>`:""}<div class="note-s">${esc(p.client||"")}${p.due?" · target "+fmtD(p.due):""} · ${d} of ${T.length} done · ${T.filter(t=>t.status==="blocked").length} blocked</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn s" data-act="open" data-id="${esc(p.id)}">Open map</button><button class="btn s" data-act="delproj" data-id="${esc(p.id)}">Delete</button></div></div>`}).join("")||`<p class="note-s">No projects yet.</p>`}</div>
+  ${S.projects.some(p=>p.sample)?`<div class="panel" style="margin-top:16px"><button class="btn" data-act="clearsample">Clear sample data</button></div>`:""}`}
+
+function plans(){return `<h2>Plans</h2><p class="lede">Prove it on one live project, then roll it out across the firm.</p><div class="plans">
+  <div class="plan"><b>Strategy session</b><div class="price">$497 <small>one time</small></div><ul><li>Map one project's handoffs with your leads</li><li>Workspace set up with your team</li><li>Report on where work stalls today</li></ul><a class="btn" href="${BOOK}&plan=strategy">Book a session</a></div>
+  <div class="plan hl"><b>Pilot</b><div class="price">$4,500 <small>30 days</small></div><ul><li>Up to 3 live projects and 25 people</li><li>Weekly blocked-work review with your PMs</li><li>Handoff and overdue reporting</li><li>Results review at day 30</li></ul><a class="btn y" href="${BOOK}&plan=pilot">Start a pilot</a></div>
+  <div class="plan"><b>Firm</b><div class="price">$2,000 <small>per month</small></div><ul><li>Unlimited projects</li><li>Onboarding for new project leads</li><li>Monthly delivery report</li></ul><a class="btn" href="${BOOK}&plan=firm">Talk to us</a></div>
+  </div><p class="note-s" style="margin-top:12px">Prices in USD. Pilots are billed up front; the Firm plan is billed monthly with 30 days' notice to cancel.</p>`}
+
+function seed(){const P=rid();Store.put("projects",P,{name:"Riverside Pedestrian Bridge",client:"City of Milford (sample)",due:addDays(60),sample:true,created:Date.now()});
+  const ppl=[["Ana Torres","Survey lead","Survey"],["Sam Patel","Design engineer","Design"],["Grace Kim","Structural engineer","Structural"],["Luis Ortega","Shop manager","Fabrication"],["Mei Chen","QA inspector","QA"]].map(([name,role,discipline])=>{const id=rid();Store.put("people",id,{name,role,discipline,sample:true});return id});
+  const ids=Array.from({length:9},rid);
+  const T=[["Site survey and control points","Survey",0,"done",-12,[]],["Geotech borings review","Survey",0,"done",-8,[]],["Concept layout","Design",1,"done",-5,[0]],["Foundation design","Structural",2,"blocked",2,[1,2],"Waiting on revised boring logs"],["Deck framing model","Structural",2,"doing",5,[2]],["Railing and lighting details","Design",1,"todo",9,[2]],["Shop drawings","Fabrication",3,"todo",18,[4]],["Pile installation plan","Fabrication",3,"todo",20,[3]],["Weld inspection plan","QA",4,"todo",-1,[6]]];
+  T.forEach(([title,discipline,o,status,d,deps,reason],i)=>Store.put("tasks",ids[i],{projectId:P,title,discipline,owner:ppl[o],status,due:addDays(d),deps:deps.map(j=>ids[j]),reason:reason||"",sample:true}));
+  pid=P;toast("Sample project loaded")}
+
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tab],[data-act]");if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;editing=null;history.replaceState(null,"","#"+tab);render();return}
+  const a=b.dataset.act,id=b.dataset.id,t=S.tasks.find(x=>x.id===id);
+  if(a==="seed")seed();
+  else if(a==="newtask"){editing="new";render();$("#t_title")?.focus()}
+  else if(a==="edit"){editing=id;render();$("#taskForm").scrollIntoView({block:"nearest"})}
+  else if(a==="cancel"){editing=null;render()}
+  else if(a==="deltask"){Store.del("tasks",id);S.tasks.filter(x=>(x.deps||[]).includes(id)).forEach(x=>Store.put("tasks",x.id,{...x,deps:x.deps.filter(d=>d!==id)}));editing=null}
+  else if(a==="start")Store.put("tasks",id,{...t,status:"doing"});
+  else if(a==="unblock")Store.put("tasks",id,{...t,status:"doing",reason:""});
+  else if(a==="done")Store.put("tasks",id,{...t,status:"done"});
+  else if(a==="delperson")Store.del("people",id);
+  else if(a==="open"){pid=id;tab="map";history.replaceState(null,"","#map");render()}
+  else if(a==="delproj"){Store.del("projects",id);S.tasks.filter(x=>x.projectId===id).forEach(x=>Store.del("tasks",x.id));if(pid===id)pid=""}
+  else if(a==="clearsample"){COLS.forEach(c=>S[c].filter(x=>x.sample).forEach(x=>Store.del(c,x.id)));pid="";toast("Sample data cleared")}
+});
+document.addEventListener("change",e=>{if(e.target.id==="pp"){pid=e.target.value;editing=null;render()}});
+document.addEventListener("submit",e=>{e.preventDefault();const fd=new FormData(e.target);const f=Object.fromEntries(fd);
+  if(e.target.id==="taskForm"){const old=editing==="new"?{projectId:proj().id}:S.tasks.find(x=>x.id===editing);Store.put("tasks",editing==="new"?rid():editing,{...old,...f,deps:fd.getAll("deps")});editing=null;toast("Task saved")}
+  if(e.target.id==="personForm"){Store.put("people",rid(),f);toast("Person added")}
+  if(e.target.id==="projForm"){const id=rid();Store.put("projects",id,{...f,created:Date.now()});pid=id;toast("Project created")}
+});
+window.addEventListener("hashchange",()=>{const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t)){tab=t;render()}});
+render();
+if(window.claude&&window.claude.use){window.claude.use("db").then(db=>db?Store.startCloud(db):Store.startLocal(),()=>Store.startLocal())}else Store.startLocal();
+}
+</script>
