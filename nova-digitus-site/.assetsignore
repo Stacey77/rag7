@@ -1,8 +1,0 @@
-# Files in nova-digitus-site/ that are for other hosts or docs, not for the public site on Cloudflare.
-.assetsignore
-Dockerfile
-nginx.conf
-netlify.toml
-README.md
-**/.env
-**/.env.*
