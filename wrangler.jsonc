@@ -1,0 +1,13 @@
+// Cloudflare Workers Builds config for the "rag7" worker.
+// Serves the Nova Digitus public site (static HTML, no build step) as Worker static assets.
+// Without this file, Workers Builds runs `npx wrangler deploy` with nothing to deploy and fails.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rag7",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./nova-digitus-site",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

@@ -1,0 +1,219 @@
+<meta charset="utf-8">
+<title>Nova Lead Engine</title>
+<meta name="claude:search" content="A sales pipeline and lead engine for small B2B firms. Track leads across five stages on a board, review and approve prospect candidates, log buying signals, and generate outreach emails from your product list. Looks like a clean CRM board with a funnel bar on top; similar to a lightweight Pipedrive or HubSpot deals board.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a sales tool a small firm runs every morning
+   IDEA a printed deal board: stage columns, money totals at the head of each
+   PICTURE the funnel strip: one horizontal bar per stage sized by value, then the live board
+   COLOUR white, black, concrete #d8d8d4 planes, safety yellow #ffe600 on the won stage and primary action
+   TYPE Hanken Grotesk 600 display + Hanken Grotesk text
+   LAYOUT laptop: title row, funnel strip, five columns; phone: title, funnel, columns snap sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111110,#f2f2ee);--mut:light-dark(#5d5d58,#a9a9a2);--pl:light-dark(#efefec,#242422);--con:light-dark(#d8d8d4,#3a3a37);--line:light-dark(#c9c9c4,#454541);--y:#ffe600;--yi:#111110}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{border-bottom:1px solid var(--line);padding-block:14px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600}
+.ws{color:var(--mut);font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer;min-height:40px}
+nav button[aria-current=true]{background:var(--ink);color:var(--bg)}
+nav button:hover{background:var(--pl)}nav button[aria-current=true]:hover{background:var(--ink)}
+.mode{font-size:13px;color:var(--mut);white-space:nowrap}
+.btn{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:9px 14px;border-radius:6px;cursor:pointer;min-height:42px}
+.btn.y{background:var(--y);color:var(--yi);border-color:var(--yi)}
+.btn.s{font-size:13px;padding:5px 9px;min-height:32px;font-weight:500}
+.btn:hover{filter:brightness(.95)}.btn:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;font-weight:600}
+.lede{color:var(--mut);margin:0 0 16px;max-width:68ch}
+.funnel{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:6px 12px;align-items:center;margin:0 0 20px;font-size:14px}
+.fr{display:contents}
+.fb{height:22px;background:var(--pl);border-radius:3px;overflow:hidden}
+.fb i{display:block;height:100%;background:var(--ink);min-width:2px}
+.fr.won .fb i{background:var(--y);border-right:1px solid var(--yi)}
+.fv{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:1px;background:var(--con);border:1px solid var(--con);margin-bottom:20px}
+.kpi{background:var(--bg);padding:12px 14px}.kpi b{display:block;font-size:26px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}.kpi span{font-size:13px;color:var(--mut)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.board{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(260px,80%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.col{scroll-snap-align:start}}
+.col{background:var(--pl);border-radius:8px;padding:10px;min-height:200px}
+.col.won{background:color-mix(in srgb,var(--y) 30%,var(--pl))}
+.ch{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 10px;font-weight:600}.ch small{font-weight:400;color:var(--mut);font-size:13px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:8px}
+.card .n{font-weight:600}.card .c{font-size:14px;color:var(--mut)}.card .note{font-size:14px;margin-top:6px}
+.card .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:8px}
+.val{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mut)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.list{display:grid;gap:10px}
+.item{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:start}
+.item .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.score{display:flex;gap:2px;margin-top:6px}.score i{width:10px;height:10px;background:var(--con);border-radius:2px}.score i.on{background:var(--ink)}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:28px;text-align:left;max-width:640px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.plan{border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.plan.hl{border:2px solid var(--ink);box-shadow:inset 0 6px 0 var(--y)}
+.price{font-size:36px;font-weight:600;letter-spacing:-.02em}.price small{font-size:15px;font-weight:400;color:var(--mut)}
+.plan ul{padding-left:18px;margin:4px 0 8px}.plan a{margin-top:auto}
+a.btn{text-decoration:none;display:inline-block;text-align:center}
+.mail{white-space:pre-wrap;font:15px/1.55 "Hanken Grotesk",system-ui;background:var(--pl);border-radius:6px;padding:14px;margin:0}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:15px}
+.note-s{font-size:13px;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){.fb i{transition:width .4s}}
+</style>
+
+<header class="band"><div class="wrap top">
+  <div class="brand"><h1>Lead Engine</h1><span class="ws" id="wsName">Nova Digitus</span></div>
+  <nav id="nav"></nav>
+  <span class="mode" id="mode">Saved on this device</span>
+</div></header>
+<main class="band"><div class="wrap" id="view"></div></main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const STAGES=[["new","New"],["contacted","Contacted"],["demo","Demo"],["proposal","Proposal"],["won","Won"]];
+const TABS=[["pipeline","Pipeline"],["review","Review"],["signals","Signals"],["outreach","Outreach"],["setup","Setup"],["plans","Plans"]];
+const COLS=["leads","candidates","signals","drafts","settings"];
+const BOOK="https://cal.com/stacey-williams-5enqex/discovery-call";
+const S={leads:[],candidates:[],signals:[],drafts:[],settings:[]};
+let tab=(location.hash||"").slice(1);if(!TABS.some(t=>t[0]===tab))tab="pipeline";
+let editing=null,outLead="",outProd=0,loaded=false;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+Math.round(+n||0).toLocaleString("en-US");
+const rid=()=>Array.from({length:12},()=>"abcdefghijklmnopqrstuvwxyz0123456789"[Math.random()*36|0]).join("");
+const safeUrl=u=>/^https:\/\//.test(u||"")?u:"";
+function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
+
+/* Store: shared database when the page runs as a published artifact, this browser's storage otherwise */
+const Store={db:null,
+  lsGet(c){try{return JSON.parse(localStorage.getItem("nle:"+c)||"{}")}catch(e){return{}}},
+  lsSet(c,o){try{localStorage.setItem("nle:"+c,JSON.stringify(o))}catch(e){}},
+  startLocal(){COLS.forEach(c=>{S[c]=Object.values(this.lsGet(c))});loaded=true;render()},
+  async startCloud(db){this.db=db;$("#mode").textContent="Connecting…";let first=0;
+    const timer=setTimeout(()=>{$("#mode").textContent="Can't reach shared data yet"},10000);
+    COLS.forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache&&++first>=1){clearTimeout(timer);$("#mode").textContent="Shared workspace";loaded=true}render()},e=>{clearTimeout(timer);$("#mode").textContent="Shared data unavailable"}))},
+  async put(c,id,data){data={...data,id};if(this.db){try{await this.db.collection(c).doc(id).set(data)}catch(e){toast(e.code==="quota_exceeded"?"Storage is full":"Couldn't save: you may have view-only access");}}else{const o=this.lsGet(c);o[id]=data;this.lsSet(c,o);S[c]=Object.values(o);render()}},
+  async del(c,id){if(this.db){try{await this.db.collection(c).doc(id).delete()}catch(e){toast("Couldn't delete")}}else{const o=this.lsGet(c);delete o[id];this.lsSet(c,o);S[c]=Object.values(o);render()}}
+};
+const settings=()=>S.settings.find(x=>x.id==="main")||{company:"",sender:"",booking:BOOK,products:""};
+const products=()=>(settings().products||"").split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(p=>p[0]).map(([name,tag,url])=>({name,tag:tag||"",url:safeUrl(url)}));
+
+function nav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${k===tab}">${l}${k==="review"&&S.candidates.filter(c=>c.status==="review").length?` (${S.candidates.filter(c=>c.status==="review").length})`:""}${k==="signals"&&S.signals.filter(c=>c.status==="new").length?` (${S.signals.filter(c=>c.status==="new").length})`:""}</button>`).join("")}
+
+function render(){nav();$("#wsName").textContent=settings().company||"Your workspace";
+  const v=$("#view");v.innerHTML=({pipeline,review,signals,outreach,setup,plans}[tab])()}
+
+function emptyState(){return `<div class="empty"><h2>Your pipeline is empty</h2><p class="lede">Add your first lead, or load a sample workspace to see how the board, review queue and outreach work together. Sample records are marked "Sample" and can be cleared in Setup.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn y" data-act="add">Add a lead</button><button class="btn" data-act="seed">Load sample workspace</button></div></div>`}
+
+function pipeline(){
+  const L=S.leads;if(!L.length&&!editing)return emptyState();
+  const tot=STAGES.map(([k])=>L.filter(l=>l.stage===k).reduce((a,l)=>a+(+l.value||0),0));
+  const max=Math.max(1,...tot);const open=tot.slice(0,4).reduce((a,b)=>a+b,0);
+  const cnt=k=>L.filter(l=>l.stage===k).length;
+  const winRate=L.length?Math.round(cnt("won")/L.length*100):0;
+  return `<div class="kpis"><div class="kpi"><b>${money(open)}</b><span>Open pipeline</span></div><div class="kpi"><b>${money(tot[4])}</b><span>Won</span></div><div class="kpi"><b>${L.length}</b><span>Leads</span></div><div class="kpi"><b>${winRate}%</b><span>Won of all leads</span></div></div>
+  <div class="funnel" aria-label="Value by stage">${STAGES.map(([k,l],i)=>`<div class="fr ${k}"><span>${l} · ${cnt(k)}</span><div class="fb"><i style="width:${tot[i]/max*100}%"></i></div><span class="fv">${money(tot[i])}</span></div>`).join("")}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Board</h2><button class="btn y" data-act="add">Add lead</button></div>
+  ${editing?leadForm():""}
+  <div class="board">${STAGES.map(([k,l],i)=>`<section class="col ${k}"><div class="ch">${l}<small>${money(tot[i])}</small></div>${L.filter(x=>x.stage===k).sort((a,b)=>(b.created||0)-(a.created||0)).map(card).join("")||`<p class="note-s">No leads here.</p>`}</section>`).join("")}</div>`}
+
+function card(l){const i=STAGES.findIndex(s=>s[0]===l.stage);
+  return `<article class="card"><div class="n">${esc(l.contact)}</div><div class="c">${esc([l.title,l.company].filter(Boolean).join(", "))}</div>${l.note?`<div class="note">${esc(l.note)}</div>`:""}
+  <div class="row"><span class="val">${money(l.value)}</span><span class="tag">${esc(l.source||"Manual")}</span></div>
+  <div class="row"><span>${i>0?`<button class="btn s" data-act="back" data-id="${esc(l.id)}" aria-label="Move back">←</button>`:""} ${i<4?`<button class="btn s" data-act="fwd" data-id="${esc(l.id)}">${STAGES[i+1][1]} →</button>`:""}</span><button class="btn s" data-act="edit" data-id="${esc(l.id)}">Edit</button></div></article>`}
+
+function leadForm(){const l=editing==="new"?{stage:"new",value:0}:S.leads.find(x=>x.id===editing)||{};
+  return `<form class="panel" id="leadForm"><h2>${editing==="new"?"New lead":"Edit lead"}</h2><div class="grid2">
+  ${[["contact","Contact name"],["company","Company"],["title","Title"],["email","Email"],["link","LinkedIn or website"],["source","Source"]].map(([k,t])=>`<div><label for="f_${k}">${t}</label><input id="f_${k}" name="${k}" value="${esc(l[k]||"")}" ${k==="contact"?"required":""}></div>`).join("")}
+  <div><label for="f_value">Deal value (USD)</label><input id="f_value" name="value" type="number" min="0" step="1" value="${esc(l.value||0)}"></div>
+  <div><label for="f_stage">Stage</label><select id="f_stage" name="stage">${STAGES.map(([k,t])=>`<option value="${k}" ${l.stage===k?"selected":""}>${t}</option>`).join("")}</select></div>
+  </div><div style="margin-top:12px"><label for="f_note">Next step</label><input id="f_note" name="note" value="${esc(l.note||"")}" placeholder="Send intro email"></div>
+  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn y" type="submit">Save lead</button><button class="btn" type="button" data-act="cancel">Cancel</button>${editing!=="new"?`<button class="btn" type="button" data-act="dellead" data-id="${esc(l.id)}">Delete</button>`:""}</div></form>`}
+
+function review(){const C=S.candidates.filter(c=>c.status==="review").sort((a,b)=>(b.score||0)-(a.score||0));
+  return `<h2>Review candidates</h2><p class="lede">Prospects found by research or import. Approve to add them to the board as New; reject to drop them.</p>
+  <details class="panel"><summary style="cursor:pointer;font-weight:600">Add a candidate</summary><form id="candForm" style="margin-top:12px"><div class="grid2">${[["contact","Contact name"],["company","Company"],["title","Title"],["email","Email"],["why","Why they fit"]].map(([k,t])=>`<div><label for="c_${k}">${t}</label><input id="c_${k}" name="${k}" ${k==="contact"?"required":""}></div>`).join("")}<div><label for="c_score">Fit score 1–10</label><input id="c_score" name="score" type="number" min="1" max="10" value="7"></div></div><button class="btn y" style="margin-top:12px">Add to review</button></form></details>
+  <div class="list">${C.map(c=>`<div class="item"><div><b>${esc(c.contact)}</b>${c.sample?` <span class="tag">Sample</span>`:""}<div class="c note-s">${esc([c.title,c.company].filter(Boolean).join(", "))}${c.email?" · "+esc(c.email):""}</div><div style="margin-top:4px">${esc(c.why||"")}</div><div class="score" aria-label="Fit ${+c.score||0} of 10">${Array.from({length:10},(_,i)=>`<i class="${i<(+c.score||0)?"on":""}"></i>`).join("")}</div></div><div class="acts"><button class="btn y s" data-act="approve" data-id="${esc(c.id)}">Approve</button><button class="btn s" data-act="reject" data-id="${esc(c.id)}">Reject</button></div></div>`).join("")||`<p class="note-s">Nothing waiting for review.</p>`}</div>`}
+
+function signals(){const G=[...S.signals].sort((a,b)=>(b.date||0)-(a.date||0));
+  return `<h2>Buying signals</h2><p class="lede">News that makes now a good time to reach out: hiring, funding, new contracts, leadership changes.</p>
+  <details class="panel"><summary style="cursor:pointer;font-weight:600">Log a signal</summary><form id="sigForm" style="margin-top:12px"><div class="grid2"><div><label for="s_company">Company</label><input id="s_company" name="company" required></div><div><label for="s_type">Type</label><select id="s_type" name="type">${["Hiring","Funding","New office","New contract","Acquisition","Leadership","News"].map(t=>`<option>${t}</option>`).join("")}</select></div><div><label for="s_url">Source link</label><input id="s_url" name="url" placeholder="https://"></div><div><label for="s_next">Next step</label><input id="s_next" name="next"></div></div><div style="margin-top:12px"><label for="s_detail">What happened</label><input id="s_detail" name="detail" required></div><button class="btn y" style="margin-top:12px">Save signal</button></form></details>
+  <div class="list">${G.map(g=>`<div class="item"><div><span class="tag">${esc(g.type)}</span> <b>${esc(g.company)}</b>${g.status==="new"?` <span class="tag" style="background:var(--y);color:var(--yi);border-color:var(--yi)">New</span>`:""}${g.sample?` <span class="tag">Sample</span>`:""}<div style="margin-top:4px">${esc(g.detail)}</div>${g.next?`<div class="note-s">Next: ${esc(g.next)}</div>`:""}${safeUrl(g.url)?`<a class="note-s" href="${esc(g.url)}">Source</a>`:""}</div><div class="acts">${g.status==="new"?`<button class="btn s" data-act="seen" data-id="${esc(g.id)}">Mark seen</button>`:""}<button class="btn s" data-act="delsig" data-id="${esc(g.id)}">Remove</button></div></div>`).join("")||`<p class="note-s">No signals yet.</p>`}</div>`}
+
+function compose(l,p){const st=settings();const first=(l.contact||"there").split(" ")[0];
+  const subj=`${first}, a quicker path for ${l.company||"your team"}`;
+  const body=`Hi ${first},\n\nTeams like ${l.company||"yours"} often lose days when work changes hands between people and tools.\n\n${p?`${p.name}: ${p.tag}`:"We build focused AI tools that remove that friction."}${p&&p.url?`\nTry it: ${p.url}`:""}\n\nWould a short strategy session be useful? You can pick a time here: ${st.booking||BOOK}\n\n${st.sender||"Stacey"}\n${st.company||"Nova Digitus Designs"}`;
+  return {subj,body}}
+function outreach(){const L=S.leads.filter(l=>l.stage!=="won");const P=products();
+  if(!outLead&&L[0])outLead=L[0].id;const l=S.leads.find(x=>x.id===outLead);const m=l?compose(l,P[outProd]):null;
+  return `<h2>Outreach</h2><p class="lede">Write a short first email from a lead and one of your products. Copy it into your mail app, then mark it sent to move the lead to Contacted.</p>
+  ${!L.length?`<p class="note-s">Add a lead first.</p>`:`<div class="grid2 panel"><div><label for="o_lead">Lead</label><select id="o_lead">${L.map(x=>`<option value="${esc(x.id)}" ${x.id===outLead?"selected":""}>${esc(x.contact)}${x.company?" · "+esc(x.company):""}</option>`).join("")}</select></div><div><label for="o_prod">Product</label><select id="o_prod">${P.length?P.map((p,i)=>`<option value="${i}" ${i===outProd?"selected":""}>${esc(p.name)}</option>`).join(""):`<option>Add products in Setup</option>`}</select></div></div>
+  ${m?`<div class="panel"><div class="note-s">To: ${esc(l.email||"no email on file")}</div><p style="font-weight:600;margin:6px 0 10px">${esc(m.subj)}</p><pre class="mail" id="mailBody">${esc(m.body)}</pre><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-act="copy">Copy email</button><button class="btn y" data-act="sent">Mark sent</button></div></div>`:""}`}
+  <h2 style="margin-top:24px">Sent log</h2><div class="list">${[...S.drafts].sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,20).map(d=>`<div class="item"><div><b>${esc(d.contact)}</b> <span class="note-s">${esc(d.company||"")}</span><div class="note-s">${esc(d.subject)} · ${new Date(d.created).toLocaleDateString()}</div></div></div>`).join("")||`<p class="note-s">Nothing sent yet.</p>`}</div>`}
+
+function setup(){const st=settings();
+  return `<h2>Workspace setup</h2><p class="lede">Three things make the engine yours: your company, your booking link, and the products you sell.</p>
+  <form class="panel" id="setForm"><div class="grid2"><div><label for="w_company">Company name</label><input id="w_company" name="company" value="${esc(st.company)}"></div><div><label for="w_sender">Your name (email sign-off)</label><input id="w_sender" name="sender" value="${esc(st.sender)}"></div><div><label for="w_booking">Booking link</label><input id="w_booking" name="booking" value="${esc(st.booking||BOOK)}"></div></div>
+  <div style="margin-top:12px"><label for="w_products">Products, one per line: Name | one-line description | https link</label><textarea id="w_products" name="products" placeholder="Engineering Orchestrator | Tracks handoffs and flags blocked work | https://…">${esc(st.products)}</textarea></div>
+  <button class="btn y" style="margin-top:12px">Save setup</button></form>
+  <div class="panel"><h2>Sample data</h2><p class="lede">Remove every record marked Sample.</p><button class="btn" data-act="clearsample">Clear sample data</button></div>`}
+
+function plans(){const b=esc(settings().booking||BOOK);
+  return `<h2>Plans</h2><p class="lede">Start with a working session, run a pilot on your real pipeline, then keep the engine running with ongoing support.</p>
+  <div class="plans">
+  <div class="plan"><b>Strategy session</b><div class="price">$497 <small>one time</small></div><ul><li>90-minute pipeline and outreach review</li><li>Workspace set up with your products</li><li>First 25 candidates loaded</li></ul><a class="btn" href="${b}?plan=strategy">Book a session</a></div>
+  <div class="plan hl"><b>Pilot</b><div class="price">$4,500 <small>30 days</small></div><ul><li>Lead Engine run on your inbox and calendar</li><li>Weekly candidate research and signals</li><li>Outreach drafts reviewed with you</li><li>Results review at day 30</li></ul><a class="btn y" href="${b}?plan=pilot">Start a pilot</a></div>
+  <div class="plan"><b>Growth</b><div class="price">$2,000 <small>per month</small></div><ul><li>Everything in Pilot, ongoing</li><li>Twice-daily intake and pipeline updates</li><li>Monthly pipeline report</li></ul><a class="btn" href="${b}?plan=growth">Talk to us</a></div>
+  </div><p class="note-s" style="margin-top:12px">Prices in USD. Pilots are billed up front; Growth is billed monthly and can be cancelled with 30 days' notice.</p>`}
+
+function seed(){const now=Date.now();const d=n=>now-n*864e5;
+  const leads=[["Dana Ruiz","Halvorsen Civil","Operations Director","demo",4500,"Prep demo agenda for Thursday"],["Marcus Lee","Brightline Surveying","Owner","contacted",497,"Follow up on strategy session offer"],["Priya Shah","Kestrel Fabrication","VP Engineering","proposal",4500,"Send pilot proposal"],["Tom Becker","Ridgeway Testing Labs","CEO","new",0,"Send intro email"],["Alicia Moreno","Coastal Geotech","Project Manager","won",2000,"Kick off monthly plan"],["Ben Okafor","Northfield Controls","COO","new",0,"Find email, then send intro"]];
+  leads.forEach((l,i)=>Store.put("leads",rid(),{contact:l[0],company:l[1],title:l[2],stage:l[3],value:l[4],note:l[5],source:"Sample",sample:true,created:d(i)}));
+  [["Jordan Pike","Summit Structural","Principal","jordan@example.com","Runs a 40-person firm juggling field and office handoffs",8],["Lena Fox","Arcway Electrical","Ops Manager","lena@example.com","Hiring two project managers this quarter",7]].forEach(c=>Store.put("candidates",rid(),{contact:c[0],company:c[1],title:c[2],email:c[3],why:c[4],score:c[5],status:"review",sample:true,created:now}));
+  Store.put("signals",rid(),{company:"Kestrel Fabrication",type:"Hiring",detail:"Posted three project engineer roles this week.",next:"Mention hiring when sending the proposal",status:"new",sample:true,date:d(2),url:""});
+  if(!S.settings.find(x=>x.id==="main"))Store.put("settings","main",{company:"Nova Digitus Designs",sender:"Stacey",booking:BOOK,products:"Engineering Orchestrator | Runs multi-person engineering projects: tracks handoffs, flags blocked work | https://nova-digitus-engineering-orchestrator.ai.studio\nAI Governance & Guardrails Platform | Track AI adoption and keep generative AI use inside your rules | https://stacey77.github.io/rag7/nova-digitus-site/try/ai-governance-guardrails-platform/"});
+  toast("Sample workspace loaded")}
+
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tab],[data-act]");if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;editing=null;history.replaceState(null,"","#"+tab);render();return}
+  const id=b.dataset.id,a=b.dataset.act,L=S.leads.find(x=>x.id===id);
+  if(a==="add"){tab="pipeline";editing="new";render();$("#f_contact")?.focus()}
+  else if(a==="edit"){editing=id;render();$("#leadForm").scrollIntoView({block:"nearest"})}
+  else if(a==="cancel"){editing=null;render()}
+  else if(a==="dellead"){Store.del("leads",id);editing=null;toast("Lead deleted")}
+  else if(a==="fwd"||a==="back"){const i=STAGES.findIndex(s=>s[0]===L.stage)+(a==="fwd"?1:-1);Store.put("leads",id,{...L,stage:STAGES[i][0]})}
+  else if(a==="seed")seed();
+  else if(a==="approve"){const c=S.candidates.find(x=>x.id===id);const lid=rid();Store.put("leads",lid,{contact:c.contact,company:c.company,title:c.title,email:c.email||"",stage:"new",value:0,note:c.email?"Send intro email":"Find email, then send intro",source:"Lead Engine",sample:!!c.sample,created:Date.now()});Store.put("candidates",id,{...c,status:"added",leadId:lid});toast("Added to the board")}
+  else if(a==="reject"){const c=S.candidates.find(x=>x.id===id);Store.put("candidates",id,{...c,status:"rejected"})}
+  else if(a==="seen"){const g=S.signals.find(x=>x.id===id);Store.put("signals",id,{...g,status:"seen"})}
+  else if(a==="delsig")Store.del("signals",id);
+  else if(a==="copy"){navigator.clipboard?.writeText($("#mailBody").textContent).then(()=>toast("Copied"),()=>toast("Select the text to copy it"))}
+  else if(a==="sent"){const l=S.leads.find(x=>x.id===outLead);const m=compose(l,products()[outProd]);Store.put("drafts",rid(),{contact:l.contact,company:l.company||"",leadId:l.id,subject:m.subj,to:l.email||"",status:"sent",created:Date.now()});if(l.stage==="new")Store.put("leads",l.id,{...l,stage:"contacted",note:"Wait for reply, follow up in 3 days"});toast("Logged as sent")}
+  else if(a==="clearsample"){COLS.forEach(c=>S[c].filter(x=>x.sample).forEach(x=>Store.del(c,x.id)));toast("Sample data cleared")}
+});
+document.addEventListener("change",e=>{if(e.target.id==="o_lead"){outLead=e.target.value;render()}if(e.target.id==="o_prod"){outProd=+e.target.value||0;render()}});
+document.addEventListener("submit",e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+  if(e.target.id==="leadForm"){const old=editing==="new"?{created:Date.now(),source:"Manual"}:S.leads.find(x=>x.id===editing);Store.put("leads",editing==="new"?rid():editing,{...old,...f,source:f.source||old.source||"Manual",value:+f.value||0});editing=null;toast("Lead saved")}
+  if(e.target.id==="candForm"){Store.put("candidates",rid(),{...f,score:Math.min(10,Math.max(1,+f.score||5)),status:"review",created:Date.now()});toast("Added to review")}
+  if(e.target.id==="sigForm"){Store.put("signals",rid(),{...f,url:safeUrl(f.url),status:"new",date:Date.now()});toast("Signal saved")}
+  if(e.target.id==="setForm"){Store.put("settings","main",{...f,booking:safeUrl(f.booking)||BOOK});toast("Setup saved")}
+});
+window.addEventListener("hashchange",()=>{const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t)){tab=t;render()}});
+
+render();
+if(window.claude&&window.claude.use){window.claude.use("db").then(db=>db?Store.startCloud(db):Store.startLocal(),()=>Store.startLocal())}else Store.startLocal();
+}
+</script>
