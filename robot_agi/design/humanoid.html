@@ -128,6 +128,7 @@ table.bom td.num,table.bom th.num{text-align:right;font-variant-numeric:tabular-
       <option value="torque">Joint torque</option>
       <option value="collide">Collisions</option>
     </select></label>
+    <label>Look <select id="appearance"><option value="mech">Mechanical</option><option value="human">Human body</option><option value="exo">Exoskeleton</option></select></label>
     <label>Animate <select id="anim"><option value="none">None</option><option value="wave">Wave</option><option value="walk">Walk</option></select></label>
     <button class="btn ghost" id="play">▶ Play</button>
     <button class="btn ghost" id="dl-urdf">Download URDF</button>
@@ -494,6 +495,42 @@ function box(V,ctr,s,c){var x=s,y=s,z=s,p=ctr;
   var faces=[[0,1,2,3,[0,0,-1]],[4,5,6,7,[0,0,1]],[0,1,5,4,[0,-1,0]],[2,3,7,6,[0,1,0]],[1,2,6,5,[1,0,0]],[0,3,7,4,[-1,0,0]]];
   faces.forEach(function(f){pushTri(V,v[f[0]],f[4],v[f[1]],f[4],v[f[2]],f[4],c);pushTri(V,v[f[0]],f[4],v[f[2]],f[4],v[f[3]],f[4],c);});
 }
+/* tapered cylinder (r1 at a, r2 at b) — muscle bellies and armour sleeves */
+function cone(V,a,b,r1,r2,c){
+  var ax=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],len=Math.hypot(ax[0],ax[1],ax[2])||1e-6,d=[ax[0]/len,ax[1]/len,ax[2]/len];
+  var up=Math.abs(d[2])<0.9?[0,0,1]:[1,0,0];
+  var u=[up[1]*d[2]-up[2]*d[1],up[2]*d[0]-up[0]*d[2],up[0]*d[1]-up[1]*d[0]];var ul=Math.hypot(u[0],u[1],u[2])||1;u=[u[0]/ul,u[1]/ul,u[2]/ul];
+  var v=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]];
+  function ring(i,rr,p){var t=i/SIDES*6.2831853,cs=Math.cos(t),sn=Math.sin(t);
+    var nrm=[u[0]*cs+v[0]*sn,u[1]*cs+v[1]*sn,u[2]*cs+v[2]*sn];
+    return {p:[p[0]+nrm[0]*rr,p[1]+nrm[1]*rr,p[2]+nrm[2]*rr], n:nrm};}
+  for(var i=0;i<SIDES;i++){var A0=ring(i,r1,a),A1=ring(i+1,r1,a),B0=ring(i,r2,b),B1=ring(i+1,r2,b);
+    pushTri(V,A0.p,A0.n,B0.p,B0.n,B1.p,B1.n,c); pushTri(V,A0.p,A0.n,B1.p,B1.n,A1.p,A1.n,c);
+    pushTri(V,a,[-d[0],-d[1],-d[2]],A0.p,A0.n,A1.p,A1.n,c);
+    pushTri(V,b,d,B1.p,B1.n,B0.p,B0.n,c);}
+}
+/* low-poly sphere — joints, heads, helmets */
+function ball(V,ctr,r,c){ var RINGS=8,SEG=12;
+  for(var i=0;i<RINGS;i++){ var ph0=Math.PI*(i/RINGS-0.5), ph1=Math.PI*((i+1)/RINGS-0.5), cz0=Math.sin(ph0),cz1=Math.sin(ph1),cr0=Math.cos(ph0),cr1=Math.cos(ph1);
+    for(var j=0;j<SEG;j++){ var th0=j/SEG*6.2831853, th1=(j+1)/SEG*6.2831853;
+      function pt(cr,cz,th){var n=[cr*Math.cos(th),cr*Math.sin(th),cz];return {p:[ctr[0]+n[0]*r,ctr[1]+n[1]*r,ctr[2]+n[2]*r],n:n};}
+      var p00=pt(cr0,cz0,th0),p01=pt(cr0,cz0,th1),p10=pt(cr1,cz1,th0),p11=pt(cr1,cz1,th1);
+      pushTri(V,p00.p,p00.n,p01.p,p01.n,p11.p,p11.n,c); pushTri(V,p00.p,p00.n,p11.p,p11.n,p10.p,p10.n,c);
+    } }
+}
+/* human proportions: proximal/distal radius multipliers on a segment's base radius */
+function humanShape(name){
+  if(/pelvis|chest|spine|core/.test(name)) return {r:2.3,r2:2.1};
+  if(/thigh/.test(name)) return {r:1.9,r2:1.2};
+  if(/shin|_lower/.test(name)) return {r:1.35,r2:0.8};
+  if(/upper/.test(name)) return {r:1.5,r2:1.0};
+  if(/fore/.test(name)) return {r:1.1,r2:0.8};
+  if(/palm|hand/.test(name)) return {r:1.2,r2:1.0};
+  if(/_f\d/.test(name)) return {r:0.95,r2:0.8};
+  if(/foot|toe/.test(name)) return {r:1.3,r2:1.1};
+  if(/head/.test(name)) return {r:0,r2:0,headBall:true};
+  return {r:1.25,r2:1.05};
+}
 
 function camera(){
   var Y=yaw+(+document.getElementById("spin").value)/100*6.2831853;
@@ -508,6 +545,8 @@ function projectToScreen(p){var c=m4vec(lastPV||camera(),[p[0],p[1],p[2],1]);
   return{x:(c[0]/c[3]*0.5+0.5)*canvas.width,y:(1-(c[1]/c[3]*0.5+0.5))*canvas.height};}
 
 var DIM=hexRgb("#2f3441"),ACCENT=hexRgb("#8b7bff"),GREEN=hexRgb("#35d399"),WIRE=hexRgb("#ff7043"),GROUND=hexRgb("#12151d"),SHADOW=[0.02,0.025,0.035];
+var appearance="mech";
+var SKIN=hexRgb("#c68a63"),EXO=hexRgb("#9aa2b0"),EXODARK=hexRgb("#333a46"),EXOTRIM=hexRgb("#35d399"),HELMET=hexRgb("#8b93a2");
 
 function draw(){
   if(!gl){ return; }
@@ -522,9 +561,25 @@ function draw(){
     var segs=bodySegments(body,(+document.getElementById("pose").value)/100,mode,currentTime());
     var isPart=["legs","torso","hands","fingers","feet"].indexOf(highlight)>=0, overlay=(highlight==="servos"||highlight==="wiring"||highlight==="torque"||highlight==="collide");
     segs.forEach(function(s){ cyl(V,[s.a[0],s.a[1],0.004],[s.b[0],s.b[1],0.004],Math.max(s.rad,0.02),SHADOW,true); });
-    segs.forEach(function(s){ var part=partOf(s.name), dim=(isPart&&part!==highlight)||overlay;
-      var col = (s.name===selName)?GREEN : dim?DIM : (isPart&&part===highlight)?ACCENT : hexRgb(MAT_COLOR[s.mat]||"#8a8a99");
-      cyl(V,s.a,s.b,s.name===selName?s.rad+0.004:s.rad,col,false); });
+    var colOf=function(s,base){ var part=partOf(s.name), dim=(isPart&&part!==highlight)||overlay;
+      return (s.name===selName)?GREEN : dim?DIM : (isPart&&part===highlight)?ACCENT : base; };
+    if(appearance==="human"){
+      segs.forEach(function(s){ var hs=humanShape(s.name), c=colOf(s,SKIN);
+        if(hs.headBall){ var m=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2,(s.a[2]+s.b[2])/2]; ball(V,m,Math.max(s.rad*1.9,0.09),c); return; }
+        cone(V,s.a,s.b,s.rad*hs.r,s.rad*hs.r2,c);
+        if(s.joint) ball(V,s.a,s.rad*hs.r*0.92,c); });   // rounded shoulders / elbows / knees
+    } else if(appearance==="exo"){
+      segs.forEach(function(s){ cyl(V,s.a,s.b,Math.max(s.rad*0.45,0.012),EXODARK,false); });   // endoskeleton
+      segs.forEach(function(s){ if(/_f\d|toe/.test(s.name)) return;                             // armour sleeves (skip fingers/toes)
+        var d=[s.b[0]-s.a[0],s.b[1]-s.a[1],s.b[2]-s.a[2]];
+        var a2=[s.a[0]+d[0]*0.12,s.a[1]+d[1]*0.12,s.a[2]+d[2]*0.12], b2=[s.b[0]-d[0]*0.12,s.b[1]-d[1]*0.12,s.b[2]-d[2]*0.12];
+        cone(V,a2,b2,s.rad*1.7+0.008,s.rad*1.5+0.006,colOf(s,EXO));
+        if(s.joint) ball(V,s.a,s.rad*1.6+0.01,EXODARK); });                                     // joint guards / pauldrons
+      segs.forEach(function(s){ if(/head/.test(s.name)){ var m=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2,(s.a[2]+s.b[2])/2]; ball(V,m,Math.max(s.rad*1.6,0.1),colOf(s,HELMET)); } });
+      segs.forEach(function(s){ if(/chest|spine|core/.test(s.name)) cyl(V,s.a,s.b,0.012,EXOTRIM,false); });   // power-core accent
+    } else {
+      segs.forEach(function(s){ cyl(V,s.a,s.b,s.name===selName?s.rad+0.004:s.rad,colOf(s,hexRgb(MAT_COLOR[s.mat]||"#8a8a99")),false); });
+    }
     if(highlight==="servos") segs.forEach(function(s){ if(s.joint) box(V,s.joint,Math.max(s.rad*1.1,0.022),hexRgb(JOINT_COLOR[s.jtype]||"#e0aa3e")); });
     if(highlight==="wiring") segs.forEach(function(s){ cyl(V,s.a,s.b,0.006,WIRE,false); });
     if(highlight==="torque"){ var _tq=jointTorques(); segs.forEach(function(s){ if(s.joint){ var load=Math.min(1,(_tq[s.name]||0)/Math.max(1,servoRating)); box(V,s.joint,Math.max(s.rad*1.25,0.026),[0.18+0.82*load,0.78*(1-load)+0.15,0.2]); } }); }
@@ -844,6 +899,13 @@ var PHASES=[
      {id:"p10a", label:"Google bidirectional voice — Web Speech recognition in, speech synthesis out", done:true},
      {id:"p10b", label:"Spoken or typed commands drive the builder (build, walk, grasp, show, validate…)", done:true},
      {id:"p10c", label:"Gemini voice — free-form natural-language speech via the Gemini API (your key)", done:true}
+   ]},
+  {id:"p11", title:"Phase 11 — Appearance", status:"done",
+   goal:"See the design as more than cylinders.",
+   steps:[
+     {id:"p11a", label:"Human body look — skin-toned, tapered muscle-like limbs, rounded joints and a spherical head", done:true},
+     {id:"p11b", label:"Exoskeleton look — armour sleeves and joint guards over a thin endoskeleton, helmet + power-core trim", done:true},
+     {id:"p11c", label:"Appearance switches live and works with every preset, subsystem view and animation", done:true}
    ]}
 ];
 var RKEY="humanoid.roadmap.v2";
@@ -1386,6 +1448,7 @@ document.getElementById("brief").addEventListener("keydown",function(e){if(e.key
 document.getElementById("anim").addEventListener("change",function(e){ mode=e.target.value; if(mode!=="none"&&!playing) setPlaying(true); if(mode==="none") setPlaying(false); else draw(); });
 document.getElementById("play").addEventListener("click",function(){ if(mode==="none") mode=document.getElementById("anim").value="walk"; setPlaying(!playing); });
 document.getElementById("show").addEventListener("change",function(e){ highlight=e.target.value; draw(); });
+document.getElementById("appearance").addEventListener("change",function(e){ appearance=e.target.value; draw(); });
 document.getElementById("save-design").addEventListener("click",saveDesign);
 document.getElementById("load-design").addEventListener("change",function(e){ if(e.target.value) loadDesign(e.target.value); });
 document.getElementById("import-design").addEventListener("change",function(e){ if(e.target.files[0]) importDesign(e.target.files[0]); e.target.value=""; });
