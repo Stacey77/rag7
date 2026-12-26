@@ -366,12 +366,58 @@ function buildGripperArm(){
   var base=n("base", mnt([0,0,0]), lk(0.05,0.14,"steel"), null, [column]);
   return {name:"gripper-arm", brief:"gripper arm", opts:o, root:base, base:[0,0,0.03]};
 }
+/* ---- dynamic-robotics-style presets (Spot / Handle / Stretch archetypes) ---- */
+function dogleg(name,x,y,phase){
+  var foot=n(name+"_foot", mnt([0,0,0], rotX(-1.1)), lk(0.06,0.024,"carbon-fibre"), jt([1,0,0],0,0.1), []);
+  var lower=n(name+"_lower", mnt([0,0,0], rotX(0.75)), lk(0.19,0.026,"aluminium"), jt([1,0,0],0.35,-0.7,[0.5,phase+Math.PI]), [foot]);
+  return n(name+"_upper", mnt([x,y,0], DOWN), lk(0.18,0.032,"steel"), jt([1,0,0],-0.1,0.5,[0.5,phase]), [lower]);
+}
+function buildDog(){   // agile quadruped with a stowed manipulator arm
+  var grip=hand("arm_hand","carbon-fibre");
+  var fore=n("arm_fore", mnt([0,0,0], rotX(0.9)), lk(0.15,0.020,"aluminium"), jt([1,0,0],0.4,0.9), [grip]);
+  var upper=n("arm_upper", mnt([0,0,0], rotX(-1.7)), lk(0.16,0.026,"steel"), jt([1,0,0],0.2,0.6), [fore]);
+  var mast=n("arm_mast", mnt([0,0.04,-0.02], rotX(Math.PI/2)), lk(0.09,0.028,"steel"), jt([0,0,1],0,0.4), [upper]);   // rises from the front of the back
+  var head=n("head", mnt([0,0.04,0.0], rotX(-0.9)), lk(0.11,0.045,"carbon-fibre"), jt([1,0,0],0,0.2,[0,0],[0.25,0]), []);
+  var spine=n("spine", mnt([0,-0.24,0.02], rotX(-Math.PI/2)), lk(0.52,0.050,"steel"), null, [head, mast]);
+  var core=n("core", mnt([0,0,0]), lk(0.05,0.05,"steel"), null,
+    [spine, dogleg("leg_fl",-0.11,0.18,0), dogleg("leg_fr",0.11,0.18,Math.PI),
+            dogleg("leg_bl",-0.11,-0.18,Math.PI), dogleg("leg_br",0.11,-0.18,0)]);
+  return {name:"robot-dog", brief:"robot dog", opts:{wheels:false,fingers:true,head:true,spine:1,legScale:1,reach:1}, root:core, base:[0,0,0.42]};
+}
+function wheelBig(name,x){ return n(name, mnt([x,0,0], rotY(Math.PI/2)), lk(0.09,0.27,"steel"), null, []); }
+function buildWheeledBiped(){   // self-balancing torso on two big wheels, reaching arm + counterweight boom
+  var grip=hand("arm_hand","carbon-fibre");
+  var fore=n("arm_fore", mnt([0,0,0], rotY(0.4)), lk(0.26,0.026,"aluminium"), jt([1,0,0],0.5,0.9), [grip]);
+  var upper=n("arm_upper", mnt([0,0,0], rotX(-1.5)), lk(0.24,0.034,"steel"), jt([1,0,0],0.3,0.6), [fore]);
+  var shoulder=n("shoulder", mnt([0,0,-0.12]), lk(0.05,0.05,"steel"), jt([0,0,1],0,0.4), [upper]);
+  var head=n("head", mnt([0,0,0]), lk(0.11,0.055,"carbon-fibre"), jt([0,0,1],0,0.2,[0,0],[0.3,0]), []);
+  var body=n("body", mnt([0,0,0]), lk(0.72,0.075,"steel"), jt([1,0,0],0.0,0.25), [head, shoulder]);
+  var tail=n("tail", mnt([0,0,0], rotX(-2.4)), lk(0.5,0.045,"steel"), jt([1,0,0],0,0.3),
+             [n("counterweight", mnt(), lk(0.08,0.07,"steel"), null, [])]);
+  var chassis=n("chassis", mnt([0,0,0]), lk(0.04,0.05,"steel"), null,
+    [body, tail, wheelBig("wheel_l",-0.22), wheelBig("wheel_r",0.22)]);
+  return {name:"wheeled-biped", brief:"wheeled biped", opts:{wheels:true,fingers:true,head:true,spine:1,legScale:1,reach:1}, root:chassis, base:[0,0,0.30]};
+}
+function buildMobileManipulator(){   // mobile base + tall mast + long telescoping arm
+  var grip=hand("arm_hand","carbon-fibre");
+  var fore2=n("arm_fore2", mnt([0,0,0]), lk(0.22,0.020,"aluminium"), jt([1,0,0],0,0.3), [grip]);
+  var fore=n("arm_fore", mnt([0,0,0]), lk(0.26,0.024,"aluminium"), jt([0,0,1],0,0.3), [fore2]);
+  var boom=n("arm_boom", mnt([0,0,-0.1], rotX(-Math.PI/2)), lk(0.10,0.030,"steel"), jt([0,0,1],0,0.4), [fore]);   // horizontal arm, slides up the mast
+  var sensor=n("sensor", mnt([0,0,0]), lk(0.08,0.045,"carbon-fibre"), jt([0,0,1],0,0.2,[0,0],[0.3,0]), []);
+  var mast=n("mast", mnt([0,0,0]), lk(0.90,0.048,"steel"), null, [sensor, boom]);
+  var chassis=n("chassis", mnt([0,0,0]), lk(0.05,0.18,"steel"), null,
+    [mast, wheel("w_fl",-0.13,0.13),wheel("w_fr",0.13,0.13),wheel("w_bl",-0.13,-0.13),wheel("w_br",0.13,-0.13)]);
+  return {name:"mobile-manipulator", brief:"mobile manipulator", opts:{wheels:true,fingers:true,head:false,spine:1,legScale:1,reach:1}, root:chassis, base:[0,0,0.07]};
+}
 var PRESETS=[
   {id:"humanoid", label:"Humanoid", brief:"humanoid service robot with fingered hands"},
   {id:"rover",    label:"Wheeled rover", brief:"mobile robot with wheeled base and gripper hands"},
   {id:"exo",      label:"Exoskeleton", brief:"exoskeleton heavy humanoid with segmented spine"},
   {id:"quad",     label:"Quadruped", fn:buildQuadruped},
-  {id:"grip",     label:"Gripper arm", fn:buildGripperArm}
+  {id:"grip",     label:"Gripper arm", fn:buildGripperArm},
+  {id:"dog",      label:"Robot dog", fn:buildDog},
+  {id:"wbiped",   label:"Wheeled biped", fn:buildWheeledBiped},
+  {id:"loader",   label:"Mobile manipulator", fn:buildMobileManipulator}
 ];
 
 /* ---- forward kinematics over the tree ---- */
@@ -1388,9 +1434,12 @@ function voiceDo(raw){
     return (body.name||"The robot")+" has "+s.parts+" parts, "+s.dof+" degrees of freedom, weighs "+s.mass.toFixed(0)+" kilograms, and stands "+s.height.toFixed(2)+" metres tall."; }
   // Building replaces the current design, so it needs an explicit build intent (not a bare noun in another command).
   if(has("build","make","create","assemble","switch to","load the","new ","spawn","generate")){
-    if(has("quadruped","four leg","four-leg","dog")){ applyPreset(PRESETS[3]); return "Building a quadruped."; }
+    if(has("robot dog","spot","dog")){ applyPreset(PRESETS[5]); return "Building a robot dog."; }
+    if(has("wheeled biped","handle","two-wheel","two wheel","self-balanc","balancing")){ applyPreset(PRESETS[6]); return "Building a wheeled biped."; }
+    if(has("mobile manipulator","stretch","loader","box handler","mobile arm")){ applyPreset(PRESETS[7]); return "Building a mobile manipulator."; }
+    if(has("quadruped","four leg","four-leg")){ applyPreset(PRESETS[3]); return "Building a quadruped."; }
     if(has("gripper","arm bot","robot arm","robotic arm")){ applyPreset(PRESETS[4]); return "Building a gripper arm."; }
-    if(has("rover","wheel","mobile")){ applyPreset(PRESETS[1]); return "Building a wheeled rover."; }
+    if(has("rover","mobile base","wheeled rover")){ applyPreset(PRESETS[1]); return "Building a wheeled rover."; }
     if(has("exo","exoskeleton","heavy")){ applyPreset(PRESETS[2]); return "Building an exoskeleton."; }
     if(has("humanoid","human","person")){ applyPreset(PRESETS[0]); return "Building a humanoid."; }
     document.getElementById("brief").value=raw; build(); return "Building from your description.";
