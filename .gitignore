@@ -24,3 +24,4 @@ build/
 
 # Ingenium platform runtime data
 ingenium_data/
+models/*.gguf
