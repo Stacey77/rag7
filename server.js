@@ -224,6 +224,45 @@ app.post('/api/aria/chat', async (req, res) => {
   req.on('close', () => { try { proc.kill(); } catch { /* exited */ } });
 });
 
+/* ── POST /api/aria/transcribe — MediaRecorder audio → Whisper text ─────── */
+const multer = require('multer');
+const os     = require('os');
+const fs     = require('fs');
+const upload = multer({ dest: os.tmpdir(), limits: { fileSize: 10 * 1024 * 1024 } });
+
+app.post('/api/aria/transcribe', upload.single('audio'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'no audio' });
+  const inp  = req.file.path;
+  const wav  = inp + '.wav';
+  const { execFile } = require('child_process');
+
+  /* convert to 16kHz mono wav (required by Whisper) */
+  execFile('ffmpeg', ['-y', '-i', inp, '-ar', '16000', '-ac', '1', wav],
+    (ffErr) => {
+      if (ffErr) {
+        fs.unlink(inp, () => {}); fs.unlink(wav, () => {});
+        return res.status(500).json({ error: 'ffmpeg: ' + ffErr.message });
+      }
+      /* transcribe with faster-whisper */
+      const py = `
+from faster_whisper import WhisperModel
+m = WhisperModel("tiny", device="cpu", compute_type="int8")
+segs, _ = m.transcribe("${wav}", beam_size=1, language="en")
+print(" ".join(s.text.strip() for s in segs), flush=True)
+`.trim();
+      const proc = require('child_process').spawn('python3', ['-c', py]);
+      let out = '', err = '';
+      proc.stdout.on('data', d => { out += d; });
+      proc.stderr.on('data', d => { err += d; });
+      proc.on('close', () => {
+        fs.unlink(inp, () => {}); fs.unlink(wav, () => {});
+        const text = out.trim();
+        if (!text && err) return res.status(500).json({ error: err.slice(0, 200) });
+        res.json({ transcript: text });
+      });
+    });
+});
+
 /* ── Fallback: serve index.html ──────────────────────────────────────────── */
 app.use((req, res, next) => {
   if (req.path.startsWith('/api')) return next();
